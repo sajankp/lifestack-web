@@ -31,6 +31,7 @@ interface RecurringTabProps {
   onCancelDeactivate: () => void;
   onConfirmDeactivate: () => void;
   onPageChange: (offset: number) => void;
+  showHeaderAddButton?: boolean;
 }
 
 const RecurringTabImpl: React.FC<RecurringTabProps> = ({
@@ -47,11 +48,25 @@ const RecurringTabImpl: React.FC<RecurringTabProps> = ({
   onCancelDeactivate,
   onConfirmDeactivate,
   onPageChange,
+  showHeaderAddButton = false,
 }) => {
   const formatCurrency = useCurrencyFormatter();
   return (
     <div className="space-y-4 animate-in fade-in duration-300">
-      <h3 className="text-xl font-semibold text-white">Recurring Rules</h3>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h3 className="text-xl font-semibold text-white">Recurring Rules</h3>
+        {showHeaderAddButton && (
+          <Button
+            size="sm"
+            onClick={onOpenNew}
+            data-testid="spending-open-add-recurring"
+            className="bg-cyan-600 hover:bg-cyan-500 text-white shadow-lg shadow-cyan-500/20"
+          >
+            <Plus className="mr-1.5 h-4 w-4" />
+            New Rule
+          </Button>
+        )}
+      </div>
       {recurringItems.length === 0 ? (
         <div className="flex flex-col items-center justify-center rounded-2xl border border-slate-800 bg-slate-800/30 p-12 text-center">
           <div className="mb-4 rounded-full bg-slate-800 p-4">

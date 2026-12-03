@@ -4,9 +4,14 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { ToastProvider } from '../components/ui/toast';
 import { MemoryRouter, useLocation } from 'react-router';
 import { http, HttpResponse } from 'msw';
+import { vi } from 'vitest';
 
 import { SpendingPage } from './SpendingPage';
 import { server } from '../test/setup';
+
+beforeAll(() => {
+  Element.prototype.scrollIntoView = vi.fn();
+});
 
 const LocationProbe = () => {
   const location = useLocation();
