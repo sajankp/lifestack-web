@@ -4,13 +4,23 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { ToastProvider } from '../components/ui/toast';
 import { MemoryRouter, useLocation } from 'react-router';
 import { http, HttpResponse } from 'msw';
+import { vi } from 'vitest';
 
 import { SpendingPage } from './SpendingPage';
 import { server } from '../test/setup';
 
+beforeAll(() => {
+  Element.prototype.scrollIntoView = vi.fn();
+});
+
 const LocationProbe = () => {
   const location = useLocation();
   return <output data-testid="route-location">{`${location.pathname}${location.search}`}</output>;
+};
+
+const selectDropdownOption = async (testId: string, optionName: string) => {
+  fireEvent.click(screen.getByTestId(testId));
+  fireEvent.click(await screen.findByRole('option', { name: optionName }));
 };
 
 const renderWithQuery = (ui: React.ReactNode, initialEntry = '/spending') => {
@@ -478,5 +488,221 @@ describe('SpendingPage', () => {
 
     expect(await screen.findByText('Food')).toBeInTheDocument();
     expect(screen.getByText(/72% utilized overall/i)).toBeInTheDocument();
+  });
+
+  it('shows recurring rules section on /money/budget and edits an nth_weekday rule', async () => {
+    let updatedPayload: Record<string, unknown> | null = null;
+    server.use(
+      http.get('*/v1/spending/recurring', () =>
+        HttpResponse.json({
+          items: [
+            {
+              public_id: 'rec-friday',
+              category_id: CATEGORY.public_id,
+              account_id: ACCOUNT.public_id,
+              amount: '1200.00',
+              type: 'expense',
+              description: 'First Friday Rent',
+              frequency: 'monthly',
+              interval: 1,
+              anchor_date: '2026-01-01',
+              next_due_date: '2026-12-04',
+              monthly_mode: 'nth_weekday',
+              by_ordinal: 1,
+              by_weekday: 4,
+              is_active: true,
+              created_at: '2026-01-01T00:00:00Z',
+              updated_at: '2026-01-01T00:00:00Z',
+            },
+          ],
+          total: 1,
+          limit: 50,
+          offset: 0,
+        }),
+      ),
+      http.patch('*/v1/spending/recurring/rec-friday', async ({ request }) => {
+        updatedPayload = (await request.json()) as Record<string, unknown>;
+        return HttpResponse.json({
+          public_id: 'rec-friday',
+          category_id: CATEGORY.public_id,
+          account_id: ACCOUNT.public_id,
+          amount: '1250.00',
+          type: 'expense',
+          description: 'First Friday Rent',
+          frequency: 'monthly',
+          interval: 1,
+          anchor_date: '2026-01-01',
+          next_due_date: '2026-12-11',
+          monthly_mode: 'nth_weekday',
+          by_ordinal: 2,
+          by_weekday: 4,
+          is_active: true,
+          created_at: '2026-01-01T00:00:00Z',
+          updated_at: '2026-01-01T00:00:00Z',
+        });
+      }),
+    );
+
+    renderWithQuery(<SpendingPage />, '/money/budget');
+
+    expect(await screen.findByText('Recurring Rules')).toBeInTheDocument();
+    expect(await screen.findByText('First Friday Rent')).toBeInTheDocument();
+    expect(screen.getByText('Every month on the first Friday')).toBeInTheDocument();
+    expect(screen.getByTestId('spending-open-add-recurring')).toBeInTheDocument();
+
+    fireEvent.click(screen.getByTestId('spending-recurring-edit-rec-friday'));
+
+    expect(await screen.findByText('Edit Recurring Rule')).toBeInTheDocument();
+    expect(screen.getByTestId('spending-recurring-anchor-date')).toBeDisabled();
+    expect(screen.getByTestId('spending-recurring-monthly-mode')).toHaveTextContent(
+      'On the Nth weekday',
+    );
+    expect(screen.getByTestId('spending-recurring-ordinal')).toHaveTextContent('First');
+    expect(screen.getByTestId('spending-recurring-weekday')).toHaveTextContent('Friday');
+
+    fireEvent.change(screen.getByTestId('spending-recurring-amount'), {
+      target: { value: '1250' },
+    });
+    await selectDropdownOption('spending-recurring-ordinal', 'Second');
+
+    fireEvent.click(screen.getByTestId('spending-recurring-update'));
+
+    await waitFor(() => {
+      expect(updatedPayload).toEqual(
+        expect.objectContaining({
+          amount: 1250,
+          frequency: 'monthly',
+          monthly_mode: 'nth_weekday',
+          by_ordinal: 2,
+          by_weekday: 4,
+        }),
+      );
+    });
+  });
+
+  it('creates a monthly 1st Friday (nth_weekday) recurring rule from /money/budget', async () => {
+    let createdRule: Record<string, unknown> | null = null;
+    server.use(
+      http.post('*/v1/spending/recurring', async ({ request }) => {
+        createdRule = (await request.json()) as Record<string, unknown>;
+        return HttpResponse.json({
+          public_id: 'rec-1st-fri',
+          ...createdRule,
+          next_due_date: '2026-12-04',
+          is_active: true,
+          created_at: '2026-01-01T00:00:00Z',
+          updated_at: '2026-01-01T00:00:00Z',
+        });
+      }),
+    );
+
+    renderWithQuery(<SpendingPage />, '/money/budget');
+
+    fireEvent.click(await screen.findByTestId('spending-open-add-recurring'));
+    expect(await screen.findByText('New Recurring Rule')).toBeInTheDocument();
+
+    await selectDropdownOption('spending-recurring-monthly-mode', 'On the Nth weekday');
+    await selectDropdownOption('spending-recurring-ordinal', 'First');
+    await selectDropdownOption('spending-recurring-weekday', 'Friday');
+
+    expect(screen.getByTestId('spending-recurring-schedule-help')).toHaveTextContent(
+      /first Friday/i,
+    );
+
+    fireEvent.change(screen.getByTestId('spending-recurring-amount'), {
+      target: { value: '250' },
+    });
+    fireEvent.change(screen.getByTestId('spending-recurring-description'), {
+      target: { value: '1st Friday SIP' },
+    });
+
+    fireEvent.click(screen.getByTestId('spending-recurring-create'));
+
+    await waitFor(() => {
+      expect(createdRule).toEqual(
+        expect.objectContaining({
+          amount: 250,
+          description: '1st Friday SIP',
+          frequency: 'monthly',
+          monthly_mode: 'nth_weekday',
+          by_ordinal: 1,
+          by_weekday: 4,
+        }),
+      );
+    });
+  });
+
+  it('clears nth_weekday fields and sends day_of_month when switching frequency to weekly on edit', async () => {
+    let updatedPayload: Record<string, unknown> | null = null;
+    server.use(
+      http.get('*/v1/spending/recurring', () =>
+        HttpResponse.json({
+          items: [
+            {
+              public_id: 'rec-switch',
+              category_id: CATEGORY.public_id,
+              account_id: ACCOUNT.public_id,
+              amount: '50.00',
+              type: 'expense',
+              description: 'Switch Frequency Rule',
+              frequency: 'monthly',
+              interval: 1,
+              anchor_date: '2026-01-01',
+              next_due_date: '2026-12-04',
+              monthly_mode: 'nth_weekday',
+              by_ordinal: 1,
+              by_weekday: 4,
+              is_active: true,
+              created_at: '2026-01-01T00:00:00Z',
+              updated_at: '2026-01-01T00:00:00Z',
+            },
+          ],
+          total: 1,
+          limit: 50,
+          offset: 0,
+        }),
+      ),
+      http.patch('*/v1/spending/recurring/rec-switch', async ({ request }) => {
+        updatedPayload = (await request.json()) as Record<string, unknown>;
+        return HttpResponse.json({
+          public_id: 'rec-switch',
+          category_id: CATEGORY.public_id,
+          account_id: ACCOUNT.public_id,
+          amount: '50.00',
+          type: 'expense',
+          description: 'Switch Frequency Rule',
+          frequency: 'weekly',
+          interval: 1,
+          anchor_date: '2026-01-01',
+          next_due_date: '2026-12-04',
+          monthly_mode: 'day_of_month',
+          by_ordinal: null,
+          by_weekday: null,
+          is_active: true,
+          created_at: '2026-01-01T00:00:00Z',
+          updated_at: '2026-01-01T00:00:00Z',
+        });
+      }),
+    );
+
+    renderWithQuery(<SpendingPage />, '/money/budget');
+
+    fireEvent.click(await screen.findByTestId('spending-recurring-edit-rec-switch'));
+    await selectDropdownOption('spending-recurring-frequency', 'Weekly');
+
+    expect(screen.queryByTestId('spending-recurring-monthly-mode')).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByTestId('spending-recurring-update'));
+
+    await waitFor(() => {
+      expect(updatedPayload).toEqual(
+        expect.objectContaining({
+          frequency: 'weekly',
+          monthly_mode: 'day_of_month',
+          by_ordinal: null,
+          by_weekday: null,
+        }),
+      );
+    });
   });
 });

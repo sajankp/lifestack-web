@@ -20,6 +20,7 @@ import type {
 } from '../types/spending';
 
 import {
+  AlertCircle,
   ArrowDownCircle,
   Plus,
   Trash2,
@@ -44,12 +45,14 @@ import {
   DEFAULT_DISPLAY_LOCALE,
   formatCurrency,
 } from '../utils/numberFormat';
+import { describeRecurrenceHelp } from '../utils/recurrenceHelp';
 import { BudgetsTab } from './spending/BudgetsTab';
 import { RecurringTab } from './spending/RecurringTab';
 import { AnalyticsTab } from './spending/AnalyticsTab';
 import {
   buildMonthOptions,
   getCurrentMonthValue,
+  localDateInputValue,
   monthStartToMonthValue,
   monthValueToDateRange,
   monthValueToMonthStart,
@@ -142,6 +145,20 @@ const recurringFormSchema = z
   );
 
 type RecurringFormValues = z.infer<typeof recurringFormSchema>;
+
+const buildMonthlyRecurrenceFields = (values: RecurringFormValues) => {
+  const isNthWeekday = values.frequency === 'monthly' && values.monthly_mode === 'nth_weekday';
+  const monthlyMode = values.frequency === 'monthly' ? values.monthly_mode : 'day_of_month';
+  const byWeekday =
+    isNthWeekday && values.by_weekday !== undefined && values.by_weekday !== ''
+      ? Number(values.by_weekday)
+      : null;
+  const byOrdinal =
+    isNthWeekday && values.by_ordinal !== undefined && values.by_ordinal !== ''
+      ? Number(values.by_ordinal)
+      : null;
+  return { monthlyMode, byWeekday, byOrdinal };
+};
 
 const DEFAULT_PAGE_SIZE = 50;
 
@@ -477,12 +494,35 @@ export const SpendingPage: React.FC = () => {
       description: '',
       frequency: 'monthly',
       interval: '1',
-      anchor_date: new Date().toISOString().slice(0, 10),
+      anchor_date: localDateInputValue(),
       end_date: '',
       monthly_mode: 'day_of_month',
-      by_weekday: '',
-      by_ordinal: '',
+      by_weekday: '0',
+      by_ordinal: '1',
     },
+  });
+
+  const recurringFrequencyWatch = recurringForm.watch('frequency');
+  const recurringMonthlyModeWatch = recurringForm.watch('monthly_mode');
+  const recurringIntervalWatch = recurringForm.watch('interval');
+  const recurringAnchorDateWatch = recurringForm.watch('anchor_date');
+  const recurringByOrdinalWatch = recurringForm.watch('by_ordinal');
+  const recurringByWeekdayWatch = recurringForm.watch('by_weekday');
+  const isRecurringNthWeekdayMode =
+    recurringFrequencyWatch === 'monthly' && recurringMonthlyModeWatch === 'nth_weekday';
+  const recurringScheduleHelp = describeRecurrenceHelp({
+    frequency: recurringFrequencyWatch,
+    interval: Number.parseInt(recurringIntervalWatch, 10) || 1,
+    anchorDate: recurringAnchorDateWatch,
+    monthlyMode: recurringMonthlyModeWatch,
+    byOrdinal:
+      recurringByOrdinalWatch !== undefined && recurringByOrdinalWatch !== ''
+        ? Number(recurringByOrdinalWatch)
+        : null,
+    byWeekday:
+      recurringByWeekdayWatch !== undefined && recurringByWeekdayWatch !== ''
+        ? Number(recurringByWeekdayWatch)
+        : null,
   });
 
   // Mutations
@@ -549,6 +589,7 @@ export const SpendingPage: React.FC = () => {
 
   const createRecurringMutation = useInvalidatingMutation(
     async (values: RecurringFormValues) => {
+      const { monthlyMode, byWeekday, byOrdinal } = buildMonthlyRecurrenceFields(values);
       const payload: RecurringTransactionCreate = {
         category_id: values.categoryId,
         account_id: values.accountId || undefined,
@@ -559,9 +600,9 @@ export const SpendingPage: React.FC = () => {
         interval: Number(values.interval),
         anchor_date: values.anchor_date,
         end_date: values.end_date || undefined,
-        monthly_mode: values.frequency === 'monthly' ? values.monthly_mode : undefined,
-        by_weekday: values.by_weekday ? Number(values.by_weekday) : undefined,
-        by_ordinal: values.by_ordinal ? Number(values.by_ordinal) : undefined,
+        monthly_mode: monthlyMode,
+        by_weekday: byWeekday ?? undefined,
+        by_ordinal: byOrdinal ?? undefined,
       };
       await spendingService.createRecurring(payload);
     },
@@ -578,6 +619,7 @@ export const SpendingPage: React.FC = () => {
   const updateRecurringMutation = useInvalidatingMutation(
     async (values: RecurringFormValues) => {
       if (!editingRecurring) return;
+      const { monthlyMode, byWeekday, byOrdinal } = buildMonthlyRecurrenceFields(values);
       const payload: RecurringTransactionUpdate = {
         account_id: values.accountId || null,
         amount: Number(values.amount),
@@ -585,9 +627,9 @@ export const SpendingPage: React.FC = () => {
         frequency: values.frequency as RecurringFrequency,
         interval: Number(values.interval),
         end_date: values.end_date || null,
-        monthly_mode: values.frequency === 'monthly' ? values.monthly_mode : null,
-        by_weekday: values.by_weekday ? Number(values.by_weekday) : null,
-        by_ordinal: values.by_ordinal ? Number(values.by_ordinal) : null,
+        monthly_mode: monthlyMode,
+        by_weekday: byWeekday,
+        by_ordinal: byOrdinal,
       };
       await spendingService.updateRecurring(editingRecurring.public_id, payload);
     },
@@ -684,11 +726,11 @@ export const SpendingPage: React.FC = () => {
       description: '',
       frequency: 'monthly',
       interval: '1',
-      anchor_date: new Date().toISOString().slice(0, 10),
+      anchor_date: localDateInputValue(),
       end_date: '',
       monthly_mode: 'day_of_month',
-      by_weekday: '',
-      by_ordinal: '',
+      by_weekday: '0',
+      by_ordinal: '1',
     });
     setIsRecurringModalOpen(true);
   };
@@ -706,8 +748,8 @@ export const SpendingPage: React.FC = () => {
       anchor_date: r.anchor_date,
       end_date: r.end_date ?? '',
       monthly_mode: r.monthly_mode ?? 'day_of_month',
-      by_weekday: r.by_weekday !== null ? String(r.by_weekday) : '',
-      by_ordinal: r.by_ordinal !== null ? String(r.by_ordinal) : '',
+      by_weekday: r.by_weekday !== null ? String(r.by_weekday) : '0',
+      by_ordinal: r.by_ordinal !== null ? String(r.by_ordinal) : '1',
     });
     setIsRecurringModalOpen(true);
   };
@@ -1136,6 +1178,37 @@ export const SpendingPage: React.FC = () => {
               ))}
             </section>
           )}
+          {inMoneyArea && (
+            <section
+              className="border-t border-slate-800/80 pt-6"
+              data-testid="budget-recurring-section"
+            >
+              {recurringQuery.isLoading ? (
+                <SkeletonList rows={3} />
+              ) : (
+                <RecurringTab
+                  recurringItems={recurringItems}
+                  recurringResponse={recurringResponse}
+                  displayCurrency={displayCurrency}
+                  currencyDisplayPreference={currencyDisplayPreference}
+                  getCategoryTheme={getCategoryTheme}
+                  onOpenNew={openRecurringModalForNew}
+                  onEdit={openRecurringModalForEdit}
+                  onRequestDeactivate={(rule) => setRecurringPendingDeactivate(rule)}
+                  deactivateMutationPending={deactivateRecurringMutation.isPending}
+                  pendingDeactivate={recurringPendingDeactivate}
+                  onCancelDeactivate={() => setRecurringPendingDeactivate(null)}
+                  onConfirmDeactivate={() => {
+                    if (recurringPendingDeactivate) {
+                      deactivateRecurringMutation.mutate(recurringPendingDeactivate.publicId);
+                    }
+                  }}
+                  onPageChange={setRecurringOffset}
+                  showHeaderAddButton
+                />
+              )}
+            </section>
+          )}
         </div>
       ) : activeTab === 'analytics' ? (
         <AnalyticsTab
@@ -1158,7 +1231,7 @@ export const SpendingPage: React.FC = () => {
           }
         }}
       >
-        <DialogContent className="max-w-lg">
+        <DialogContent className="max-w-lg max-h-[90vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle>
               {editingRecurring ? 'Edit Recurring Rule' : 'New Recurring Rule'}
@@ -1293,7 +1366,16 @@ export const SpendingPage: React.FC = () => {
               </div>
 
               <div>
-                <Label className="text-slate-300 text-xs mb-1 block">Interval</Label>
+                <Label className="text-slate-300 text-xs mb-1 block">
+                  Every N{' '}
+                  {recurringFrequencyWatch === 'monthly'
+                    ? 'months'
+                    : recurringFrequencyWatch === 'weekly'
+                      ? 'weeks'
+                      : recurringFrequencyWatch === 'yearly'
+                        ? 'years'
+                        : 'days'}
+                </Label>
                 <Input
                   type="number"
                   min="1"
@@ -1303,9 +1385,94 @@ export const SpendingPage: React.FC = () => {
               </div>
             </div>
 
+            {recurringFrequencyWatch === 'monthly' && (
+              <div className="space-y-3">
+                <div>
+                  <Label className="text-slate-300 text-xs mb-1 block">Monthly mode</Label>
+                  <Controller
+                    control={recurringForm.control}
+                    name="monthly_mode"
+                    render={({ field }) => (
+                      <DropdownSelect
+                        testId="spending-recurring-monthly-mode"
+                        value={field.value ?? 'day_of_month'}
+                        onChange={field.onChange}
+                        options={[
+                          { value: 'day_of_month', label: 'On day N (from Start Date)' },
+                          { value: 'last_day', label: 'On the last day of month' },
+                          { value: 'nth_weekday', label: 'On the Nth weekday' },
+                        ]}
+                        placeholder="Select monthly mode"
+                      />
+                    )}
+                  />
+                </div>
+                {isRecurringNthWeekdayMode && (
+                  <div className="grid grid-cols-2 gap-3">
+                    <div>
+                      <Label className="text-slate-300 text-xs mb-1 block">Occurrence</Label>
+                      <Controller
+                        control={recurringForm.control}
+                        name="by_ordinal"
+                        render={({ field }) => (
+                          <DropdownSelect
+                            testId="spending-recurring-ordinal"
+                            value={field.value ?? '1'}
+                            onChange={field.onChange}
+                            options={[
+                              { value: '1', label: 'First' },
+                              { value: '2', label: 'Second' },
+                              { value: '3', label: 'Third' },
+                              { value: '4', label: 'Fourth' },
+                              { value: '-1', label: 'Last' },
+                            ]}
+                            placeholder="Occurrence"
+                          />
+                        )}
+                      />
+                    </div>
+                    <div>
+                      <Label className="text-slate-300 text-xs mb-1 block">Weekday</Label>
+                      <Controller
+                        control={recurringForm.control}
+                        name="by_weekday"
+                        render={({ field }) => (
+                          <DropdownSelect
+                            testId="spending-recurring-weekday"
+                            value={field.value ?? '0'}
+                            onChange={field.onChange}
+                            options={[
+                              { value: '0', label: 'Monday' },
+                              { value: '1', label: 'Tuesday' },
+                              { value: '2', label: 'Wednesday' },
+                              { value: '3', label: 'Thursday' },
+                              { value: '4', label: 'Friday' },
+                              { value: '5', label: 'Saturday' },
+                              { value: '6', label: 'Sunday' },
+                            ]}
+                            placeholder="Weekday"
+                          />
+                        )}
+                      />
+                    </div>
+                  </div>
+                )}
+              </div>
+            )}
+
+            <div
+              data-testid="spending-recurring-schedule-help"
+              className="flex gap-2 rounded-lg border border-cyan-500/20 bg-cyan-500/5 p-3 text-xs leading-relaxed text-slate-300"
+            >
+              <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-cyan-400" />
+              <p>{recurringScheduleHelp}</p>
+            </div>
+
             <div className="grid grid-cols-2 gap-3">
               <div>
-                <Label className="text-slate-300 text-xs mb-1 block">Start Date *</Label>
+                <Label className="text-slate-300 text-xs mb-1 block">
+                  {editingRecurring ? 'Start Date (fixed) *' : 'Start Date *'}
+                </Label>
                 <Controller
                   control={recurringForm.control}
                   name="anchor_date"
@@ -1315,9 +1482,19 @@ export const SpendingPage: React.FC = () => {
                       value={field.value}
                       onChange={field.onChange}
                       required
+                      disabled={!!editingRecurring}
                     />
                   )}
                 />
+                <p className="mt-1.5 text-xs text-slate-500">
+                  {recurringFrequencyWatch === 'monthly' &&
+                  recurringMonthlyModeWatch === 'last_day'
+                    ? 'Sets when the rule can begin; due date is always the month’s final calendar day.'
+                    : recurringFrequencyWatch === 'monthly' &&
+                        recurringMonthlyModeWatch === 'nth_weekday'
+                      ? 'Sets the earliest allowed date; Occurrence and Weekday choose the monthly pattern.'
+                      : 'Sets the day of month for “On day N” schedules.'}
+                </p>
               </div>
               <div>
                 <Label className="text-slate-300 text-xs mb-1 block">End Date (Optional)</Label>
