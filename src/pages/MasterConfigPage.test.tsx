@@ -770,10 +770,10 @@ describe('MasterConfigPage', () => {
     const categoriesTab = await screen.findByTestId('settings-tab-categories');
     categoriesTab.focus();
     fireEvent.keyDown(categoriesTab, { key: 'Enter', code: 'Enter' });
+    expect(await screen.findByText('Protected')).toBeInTheDocument();
     expect(
       screen.queryByTestId('master-category-delete-cat-uncategorized'),
     ).not.toBeInTheDocument();
-    expect(screen.getByText('Protected')).toBeInTheDocument();
   });
 
   it('loads and saves the weekly-summary cadence (spec-076)', async () => {
