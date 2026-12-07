@@ -12,6 +12,10 @@ import { formatDateInput } from './format';
 import { PortfolioAllocationCard } from '../../components/investing/PortfolioAllocationCard';
 import { ThemeSplitCard } from '../../components/investing/ThemeSplitCard';
 import { CountrySplitCard } from '../../components/investing/CountrySplitCard';
+import { InfoPopover } from '../../components/investing/InfoPopover';
+import { CompanySymbolPopover } from '../../components/investing/CompanySymbolPopover';
+import { formatCountryCode } from '../../utils/countryFormat';
+import type { LookthroughCompanyRow } from '../../types/investing';
 
 // Fixed-order categorical palette (validated for the app's dark surface —
 // see .agent/skills dataviz reference). "Other" gets the neutral slate tone
@@ -55,6 +59,14 @@ export const ExposureTab: React.FC<ExposureTabProps> = ({ currencyDisplayPrefere
   });
   const lookthroughExposure = lookthroughRes.data;
 
+  const companyMetaById = useMemo(
+    () =>
+      new Map<string, LookthroughCompanyRow>(
+        (lookthroughExposure?.by_company ?? []).map((row) => [row.company_id, row]),
+      ),
+    [lookthroughExposure?.by_company],
+  );
+
   const sortedExposureRows = useMemo(
     () =>
       [...(exposure?.exposure ?? [])].sort(
@@ -73,6 +85,9 @@ export const ExposureTab: React.FC<ExposureTabProps> = ({ currencyDisplayPrefere
       const value = toNumber(row.lookthrough_exposure);
       return {
         key: row.company_id,
+        companyId: row.company_id,
+        companyName: row.company_name,
+        companyTicker: row.company_ticker,
         label: row.company_ticker || row.company_name,
         value,
         pct: value / total,
@@ -83,6 +98,9 @@ export const ExposureTab: React.FC<ExposureTabProps> = ({ currencyDisplayPrefere
     if (restTotal > 0) {
       slices.push({
         key: 'other',
+        companyId: null as unknown as string,
+        companyName: `Other (${rest.length})`,
+        companyTicker: null,
         label: `Other (${rest.length})`,
         value: restTotal,
         pct: restTotal / total,
@@ -92,39 +110,53 @@ export const ExposureTab: React.FC<ExposureTabProps> = ({ currencyDisplayPrefere
     return { slices, total };
   }, [sortedExposureRows, exposure?.total_lookthrough_exposure]);
 
+  const formatMoneyOrDash = (amount: string | number) =>
+    analyticsCurrency ? formatCurrency(amount, analyticsCurrency, currencyDisplayPreference) : 'N/A';
+
   return (
     <div className="space-y-6" data-testid="investing-exposure">
+      {/* Tier 1: High-level Portfolio Breakdowns */}
       <PortfolioAllocationCard
         asOf={analyticsAsOf}
         currencyDisplayPreference={currencyDisplayPreference}
       />
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-4">
-        <div className="lg:col-span-1 space-y-4">
-          <div className="space-y-4 rounded-2xl border border-slate-700/50 bg-slate-800/40 p-4">
-            <h3 className="font-semibold text-white">Look-through settings</h3>
-            <label className="block text-xs text-slate-300">
-              As of date
-              <DatePicker
-                value={analyticsAsOf}
-                onChange={setAnalyticsAsOf}
-                placeholder="Select date"
-                className="mt-1"
-              />
-            </label>
-            <div className="rounded-lg border border-slate-700/60 bg-slate-900/50 p-3 text-xs text-slate-300">
-              {/* spec-091 / #183: "Coverage: 0 / Status: partial" read as
-                    contradicting charts that visibly show data — the number
-                    was correct but unscoped. It measures look-through
-                    decomposition (resolving funds into underlying companies),
-                    not whether holdings/charts have data at all. */}
-              <p>
-                Look-through coverage:{' '}
-                {exposure?.snapshot_coverage != null
-                  ? `${(Number(exposure.snapshot_coverage) * 100).toFixed(0)}% of portfolio value`
-                  : 'N/A'}
-              </p>
-              <p>Decomposition status: {exposure?.analysis_status ?? 'N/A'}</p>
-              <p className="mt-2 text-xs text-slate-400">
+
+      {lookthroughRes.isLoading ? (
+        <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+          <div className="rounded-2xl border border-slate-700/50 bg-slate-800/30 p-5">
+            <SkeletonList rows={3} />
+          </div>
+          <div className="rounded-2xl border border-slate-700/50 bg-slate-800/30 p-5">
+            <SkeletonList rows={3} />
+          </div>
+        </div>
+      ) : (
+        <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+          <CountrySplitCard
+            byCountry={lookthroughExposure?.by_country}
+            totalValue={lookthroughExposure?.total_value}
+            currency={lookthroughExposure?.currency ?? analyticsCurrency}
+            currencyDisplayPreference={currencyDisplayPreference}
+            formatCurrency={formatCurrency}
+          />
+          <ThemeSplitCard
+            byTheme={lookthroughExposure?.by_theme}
+            unthemedValue={lookthroughExposure?.unthemed_value}
+            totalValue={lookthroughExposure?.total_value}
+            currency={lookthroughExposure?.currency ?? analyticsCurrency}
+            currencyDisplayPreference={currencyDisplayPreference}
+            formatCurrency={formatCurrency}
+          />
+        </div>
+      )}
+
+      {/* Tier 2: Compact Look-through Settings Bar */}
+      <div className="rounded-2xl border border-slate-700/50 bg-slate-800/40 p-4">
+        <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+          <div className="flex flex-wrap items-center gap-4">
+            <div>
+              <h3 className="font-semibold text-white">Look-through settings</h3>
+              <p className="text-xs text-slate-400">
                 Instruments, their constituents and the minimum constituent size are managed in{' '}
                 <Link
                   to="/settings/instruments"
@@ -137,17 +169,65 @@ export const ExposureTab: React.FC<ExposureTabProps> = ({ currencyDisplayPrefere
               </p>
             </div>
           </div>
-        </div>
 
-        <div className="lg:col-span-2 rounded-2xl border border-slate-700/50 bg-slate-800/30 p-4">
+          <div className="flex flex-wrap items-center gap-4">
+            <label className="flex items-center gap-2 text-xs text-slate-300">
+              <span>As of date</span>
+              <DatePicker
+                value={analyticsAsOf}
+                onChange={setAnalyticsAsOf}
+                placeholder="Select date"
+                className="w-40"
+              />
+            </label>
+            <div className="flex flex-wrap items-center gap-3 rounded-lg border border-slate-700/60 bg-slate-900/50 px-3 py-2 text-xs text-slate-300">
+              {/* spec-091 / #183: "Coverage: 0 / Status: partial" read as
+                    contradicting charts that visibly show data — the number
+                    was correct but unscoped. It measures look-through
+                    decomposition (resolving funds into underlying companies),
+                    not whether holdings/charts have data at all. */}
+              <span>
+                Look-through coverage:{' '}
+                <strong className="text-white">
+                  {exposure?.snapshot_coverage != null
+                    ? `${(Number(exposure.snapshot_coverage) * 100).toFixed(0)}% of portfolio value`
+                    : 'N/A'}
+                </strong>
+              </span>
+              <span className="text-slate-600">·</span>
+              <span>
+                Decomposition status:{' '}
+                <strong className="text-white">{exposure?.analysis_status ?? 'N/A'}</strong>
+              </span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* Tier 3: Underlying Company Exposure & Overlap Drill-down */}
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
+        <div className="lg:col-span-2 rounded-2xl border border-slate-700/50 bg-slate-800/30 p-5">
           <div className="mb-3 flex items-center gap-2 text-slate-100">
-            <Layers className="h-4 w-4" />
+            <Layers className="h-4 w-4 text-cyan-400" />
             <h3 className="font-semibold">Exposure (Look-through)</h3>
+            <InfoPopover
+              title="Look-through Company Exposure"
+              testId="lookthrough-info-trigger"
+              settingsTo="/settings/instruments"
+              settingsLabel="Manage instruments & constituents"
+              description={
+                <p>
+                  Decomposes ETFs and mutual funds into their underlying companies using your latest
+                  constituent snapshots, combined with stocks you hold directly. Click or hover any
+                  company symbol to inspect its sector, country, and Settings link.
+                </p>
+              }
+            />
           </div>
           {exposureLoading ? (
             <SkeletonList rows={3} />
           ) : (
-            <div className="space-y-2 text-sm text-slate-300">
+            <div className="space-y-3 text-sm text-slate-300">
               <p className="text-xs text-slate-500">
                 Market-value basis, converted to the reporting currency.
               </p>
@@ -209,10 +289,10 @@ export const ExposureTab: React.FC<ExposureTabProps> = ({ currencyDisplayPrefere
                 </p>
               )}
               {concentration.slices.length > 0 && (
-                <div className="rounded-lg border border-slate-700/40 bg-slate-900/40 p-4">
+                <div className="rounded-xl border border-slate-700/40 bg-slate-900/40 p-4">
                   <h4 className="mb-3 flex items-center gap-2 text-xs font-semibold uppercase text-slate-400">
                     <PieChart className="h-3.5 w-3.5" />
-                    Concentration
+                    Top Concentration
                   </h4>
                   <div className="flex flex-col items-center gap-6 sm:flex-row">
                     <div
@@ -267,59 +347,107 @@ export const ExposureTab: React.FC<ExposureTabProps> = ({ currencyDisplayPrefere
                       </div>
                     </div>
                     <div className="w-full flex-1 space-y-1.5">
-                      {concentration.slices.map((slice) => (
-                        <div key={slice.key} className="flex items-center justify-between text-xs">
-                          <div className="flex items-center gap-2 truncate">
-                            <span
-                              className="h-2.5 w-2.5 flex-shrink-0 rounded"
-                              style={{ backgroundColor: slice.color }}
-                            />
-                            <span className="truncate font-medium text-slate-300">
-                              {slice.label}
+                      {concentration.slices.map((slice) => {
+                        const meta = slice.companyId
+                          ? companyMetaById.get(slice.companyId)
+                          : undefined;
+                        return (
+                          <div
+                            key={slice.key}
+                            className="flex items-center justify-between text-xs"
+                          >
+                            <div className="flex items-center gap-2 truncate">
+                              <span
+                                className="h-2.5 w-2.5 flex-shrink-0 rounded"
+                                style={{ backgroundColor: slice.color }}
+                              />
+                              {slice.companyId ? (
+                                <CompanySymbolPopover
+                                  companyId={slice.companyId}
+                                  companyName={slice.companyName}
+                                  companyTicker={slice.companyTicker}
+                                  sector={meta?.sector}
+                                  countryCode={meta?.country_code}
+                                  directValue={
+                                    meta ? formatMoneyOrDash(meta.direct_value) : undefined
+                                  }
+                                  lookthroughValue={
+                                    meta ? formatMoneyOrDash(meta.lookthrough_value) : undefined
+                                  }
+                                  portfolioSharePct={slice.pct * 100}
+                                  label={slice.label}
+                                  testId={`concentration-company-trigger-${slice.companyId}`}
+                                />
+                              ) : (
+                                <span className="truncate font-medium text-slate-300">
+                                  {slice.label}
+                                </span>
+                              )}
+                            </div>
+                            <span className="flex-shrink-0 font-semibold text-slate-400">
+                              {(slice.pct * 100).toFixed(1)}%
                             </span>
                           </div>
-                          <span className="flex-shrink-0 font-semibold text-slate-400">
-                            {(slice.pct * 100).toFixed(1)}%
-                          </span>
-                        </div>
-                      ))}
+                        );
+                      })}
                     </div>
                   </div>
                 </div>
               )}
-              <div className="max-h-96 overflow-auto rounded-lg border border-slate-700/40">
+              <div className="max-h-96 overflow-auto rounded-xl border border-slate-700/40">
                 <table className="w-full text-left text-xs">
-                  <thead className="bg-slate-800/60 text-slate-400">
+                  <thead className="sticky top-0 bg-slate-900/95 text-slate-400">
                     <tr>
-                      <th className="px-3 py-2">Company</th>
-                      <th className="px-3 py-2">Direct market value</th>
-                      <th className="px-3 py-2">Look-through market value</th>
+                      <th className="px-3 py-2.5">Company</th>
+                      <th className="px-3 py-2.5 text-right">Direct market value</th>
+                      <th className="px-3 py-2.5 text-right">Look-through market value</th>
                     </tr>
                   </thead>
                   <tbody>
-                    {sortedExposureRows.map((row) => (
-                      <tr key={row.company_id} className="border-t border-slate-700/40">
-                        <td className="px-3 py-2">{row.company_ticker ?? row.company_name}</td>
-                        <td className="px-3 py-2">
-                          {analyticsCurrency
-                            ? formatCurrency(
-                                row.direct_exposure,
-                                analyticsCurrency,
-                                currencyDisplayPreference,
-                              )
-                            : 'N/A'}
-                        </td>
-                        <td className="px-3 py-2">
-                          {analyticsCurrency
-                            ? formatCurrency(
-                                row.lookthrough_exposure,
-                                analyticsCurrency,
-                                currencyDisplayPreference,
-                              )
-                            : 'N/A'}
-                        </td>
-                      </tr>
-                    ))}
+                    {sortedExposureRows.map((row) => {
+                      const meta = companyMetaById.get(row.company_id);
+                      const countryLabel = meta?.country_code
+                        ? formatCountryCode(meta.country_code)
+                        : null;
+                      const directStr = formatMoneyOrDash(row.direct_exposure);
+                      const lookthroughStr = formatMoneyOrDash(row.lookthrough_exposure);
+                      const sharePct =
+                        meta?.pct != null
+                          ? toNumber(meta.pct)
+                          : concentration.total > 0
+                            ? (toNumber(row.lookthrough_exposure) / concentration.total) * 100
+                            : null;
+                      return (
+                        <tr
+                          key={row.company_id}
+                          className="border-t border-slate-700/40 hover:bg-slate-900/30 transition-colors"
+                        >
+                          <td className="px-3 py-2">
+                            <CompanySymbolPopover
+                              companyId={row.company_id}
+                              companyName={row.company_name}
+                              companyTicker={row.company_ticker}
+                              sector={meta?.sector}
+                              countryCode={meta?.country_code}
+                              directValue={directStr}
+                              lookthroughValue={lookthroughStr}
+                              portfolioSharePct={sharePct}
+                            />
+                            {meta?.sector || countryLabel ? (
+                              <div className="mt-0.5 text-[11px] text-slate-400">
+                                {[meta?.sector, countryLabel].filter(Boolean).join(' · ')}
+                              </div>
+                            ) : null}
+                          </td>
+                          <td className="px-3 py-2 text-right font-mono text-slate-300">
+                            {directStr}
+                          </td>
+                          <td className="px-3 py-2 text-right font-mono font-medium text-white">
+                            {lookthroughStr}
+                          </td>
+                        </tr>
+                      );
+                    })}
                   </tbody>
                 </table>
               </div>
@@ -327,67 +455,61 @@ export const ExposureTab: React.FC<ExposureTabProps> = ({ currencyDisplayPrefere
           )}
         </div>
 
-        <div className="lg:col-span-1 rounded-2xl border border-slate-700/50 bg-slate-800/30 p-4">
+        <div className="lg:col-span-1 rounded-2xl border border-slate-700/50 bg-slate-800/30 p-5">
           <div className="mb-3 flex items-center gap-2 text-slate-100">
-            <BarChart3 className="h-4 w-4" />
+            <BarChart3 className="h-4 w-4 text-purple-400" />
             <h3 className="font-semibold">Overlap</h3>
           </div>
           {overlapLoading ? (
             <SkeletonList rows={3} />
           ) : (
-            <div className="space-y-2 text-sm text-slate-300">
-              <p>
-                Top 5 concentration:{' '}
-                {(toNumber(overlap?.top_5_concentration_pct ?? 0) * 100).toFixed(2)}%
-              </p>
-              <p>
-                Duplicate exposure index:{' '}
-                {(toNumber(overlap?.duplicate_exposure_index ?? 0) * 100).toFixed(2)}%
-              </p>
-              <ol className="space-y-1 text-xs">
-                {(overlap?.overlaps ?? []).slice(0, 8).map((row) => (
-                  <li
-                    key={row.company_id}
-                    className="flex items-center justify-between rounded border border-slate-700/50 px-2 py-1"
-                  >
-                    <span>{row.company_ticker ?? row.company_name}</span>
-                    <span>{(toNumber(row.portfolio_share) * 100).toFixed(2)}%</span>
-                  </li>
-                ))}
+            <div className="space-y-3 text-sm text-slate-300">
+              <div className="rounded-lg border border-slate-700/50 bg-slate-900/40 p-3 space-y-1.5 text-xs">
+                <div className="flex items-center justify-between">
+                  <span className="text-slate-400">Top 5 concentration:</span>
+                  <span className="font-semibold text-white">
+                    {(toNumber(overlap?.top_5_concentration_pct ?? 0) * 100).toFixed(2)}%
+                  </span>
+                </div>
+                <div className="flex items-center justify-between">
+                  <span className="text-slate-400">Duplicate exposure index:</span>
+                  <span className="font-semibold text-white">
+                    {(toNumber(overlap?.duplicate_exposure_index ?? 0) * 100).toFixed(2)}%
+                  </span>
+                </div>
+              </div>
+              <ol className="space-y-1.5 text-xs">
+                {(overlap?.overlaps ?? []).slice(0, 8).map((row) => {
+                  const meta = companyMetaById.get(row.company_id);
+                  return (
+                    <li
+                      key={row.company_id}
+                      className="flex items-center justify-between rounded-lg border border-slate-700/50 bg-slate-900/30 px-2.5 py-1.5"
+                    >
+                      <CompanySymbolPopover
+                        companyId={row.company_id}
+                        companyName={row.company_name}
+                        companyTicker={row.company_ticker}
+                        sector={meta?.sector}
+                        countryCode={meta?.country_code}
+                        directValue={meta ? formatMoneyOrDash(meta.direct_value) : undefined}
+                        lookthroughValue={
+                          meta ? formatMoneyOrDash(meta.lookthrough_value) : undefined
+                        }
+                        portfolioSharePct={toNumber(row.portfolio_share) * 100}
+                        testId={`overlap-company-trigger-${row.company_id}`}
+                      />
+                      <span className="font-semibold text-slate-200">
+                        {(toNumber(row.portfolio_share) * 100).toFixed(2)}%
+                      </span>
+                    </li>
+                  );
+                })}
               </ol>
             </div>
           )}
         </div>
       </div>
-
-      {lookthroughRes.isLoading ? (
-        <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-          <div className="rounded-2xl border border-slate-700/50 bg-slate-800/30 p-5">
-            <SkeletonList rows={3} />
-          </div>
-          <div className="rounded-2xl border border-slate-700/50 bg-slate-800/30 p-5">
-            <SkeletonList rows={3} />
-          </div>
-        </div>
-      ) : (
-        <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-          <CountrySplitCard
-            byCountry={lookthroughExposure?.by_country}
-            totalValue={lookthroughExposure?.total_value}
-            currency={lookthroughExposure?.currency ?? analyticsCurrency}
-            currencyDisplayPreference={currencyDisplayPreference}
-            formatCurrency={formatCurrency}
-          />
-          <ThemeSplitCard
-            byTheme={lookthroughExposure?.by_theme}
-            unthemedValue={lookthroughExposure?.unthemed_value}
-            totalValue={lookthroughExposure?.total_value}
-            currency={lookthroughExposure?.currency ?? analyticsCurrency}
-            currencyDisplayPreference={currencyDisplayPreference}
-            formatCurrency={formatCurrency}
-          />
-        </div>
-      )}
     </div>
   );
 };

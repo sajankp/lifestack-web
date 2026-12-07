@@ -78,6 +78,7 @@ export const HealthPage: React.FC = () => {
       queryKeys.health.schedule(selectedDate),
       queryKeys.health.overdue(),
       queryKeys.health.medications(),
+      queryKeys.dashboard.all,
     ],
     { successMessage: false },
   );
@@ -88,26 +89,38 @@ export const HealthPage: React.FC = () => {
         measured_at: new Date().toISOString(),
         weight_kg: weightKg,
       }),
-    [queryKeys.health.weightTrend(30), queryKeys.health.weight()],
+    [queryKeys.health.weightTrend(30), queryKeys.health.weight(), queryKeys.dashboard.all],
     { successMessage: 'Weight logged' },
   );
 
   const createMedicationMutation = useInvalidatingMutation(
     (payload: MedicationCreate) => healthService.createMedication(payload),
-    [queryKeys.health.medications(), queryKeys.health.schedule(selectedDate)],
+    [
+      queryKeys.health.medications(),
+      queryKeys.health.schedule(selectedDate),
+      queryKeys.dashboard.all,
+    ],
     { successMessage: 'Medication added' },
   );
 
   const updateMedicationMutation = useInvalidatingMutation(
     (args: { publicId: string; payload: MedicationUpdate }) =>
       healthService.updateMedication(args.publicId, args.payload),
-    [queryKeys.health.medications(), queryKeys.health.schedule(selectedDate)],
+    [
+      queryKeys.health.medications(),
+      queryKeys.health.schedule(selectedDate),
+      queryKeys.dashboard.all,
+    ],
     { successMessage: 'Medication updated' },
   );
 
   const deleteMedicationMutation = useInvalidatingMutation(
     (publicId: string) => healthService.deleteMedication(publicId),
-    [queryKeys.health.medications(), queryKeys.health.schedule(selectedDate)],
+    [
+      queryKeys.health.medications(),
+      queryKeys.health.schedule(selectedDate),
+      queryKeys.dashboard.all,
+    ],
     { successMessage: 'Medication deleted' },
   );
 

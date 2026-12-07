@@ -1,4 +1,4 @@
-import { render, screen, waitFor, within } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { http, HttpResponse } from 'msw';
@@ -54,6 +54,7 @@ const serve = ({
     { key: 'IN', label: 'IN', value: '1650000.00', pct: '60.00' },
     { key: 'US', label: 'US', value: '1100000.00', pct: '40.00' },
   ],
+  byCompany = [],
   unthemedValue = '440000.00',
   totalValue = '2750000.00',
   onPortfolioReportsRequested,
@@ -62,6 +63,17 @@ const serve = ({
   exposureBody?: Record<string, unknown>;
   byTheme?: Array<{ theme: string; holdings_count: number; value: string; pct: string }>;
   byCountry?: Array<{ key: string; label: string; value: string; pct: string }>;
+  byCompany?: Array<{
+    company_id: string;
+    company_name: string;
+    company_ticker: string | null;
+    sector: string | null;
+    country_code: string | null;
+    direct_value: string;
+    lookthrough_value: string;
+    total_value: string;
+    pct: string;
+  }>;
   unthemedValue?: string;
   totalValue?: string;
   onPortfolioReportsRequested?: () => void;
@@ -116,7 +128,7 @@ const serve = ({
         itemised_value: totalValue,
         not_itemised_value: '0.00',
         not_itemised_pct: '0.00',
-        by_company: [],
+        by_company: byCompany,
         by_sector: [],
         by_country: byCountry,
         by_theme: byTheme,
@@ -246,5 +258,52 @@ describe('ExposureTab', () => {
     expect(await screen.findByText(/Look-through coverage:/)).toBeInTheDocument();
     expect(screen.getByText(/Decomposition status:/)).toBeInTheDocument();
     expect(screen.queryByText(/^Coverage:/)).not.toBeInTheDocument();
+  });
+
+  it('explains Theme vs Sector via info popover and opens company popup with Settings edit link', async () => {
+    serve({
+      exposureBody: exposure({
+        exposure: [
+          {
+            company_id: 'co-nvda',
+            company_name: 'NVIDIA Corporation',
+            company_ticker: 'NVDA',
+            direct_exposure: '500000.00',
+            lookthrough_exposure: '850000.00',
+          },
+        ],
+      }),
+      byCompany: [
+        {
+          company_id: 'co-nvda',
+          company_name: 'NVIDIA Corporation',
+          company_ticker: 'NVDA',
+          sector: 'Information Technology',
+          country_code: 'US',
+          direct_value: '500000.00',
+          lookthrough_value: '350000.00',
+          total_value: '850000.00',
+          pct: '30.91',
+        },
+      ],
+    });
+    renderTab();
+
+    const themeInfoBtn = await screen.findByTestId('theme-split-info-trigger');
+    fireEvent.click(themeInfoBtn);
+    expect(await screen.findByText('Theme Split vs Sectors')).toBeInTheDocument();
+    expect(screen.getByText(/custom thesis tags on holdings/i)).toBeInTheDocument();
+
+    const companyTrigger = await screen.findByTestId('exposure-company-trigger-co-nvda');
+    fireEvent.click(companyTrigger);
+
+    const popover = await screen.findByTestId('exposure-company-popover-co-nvda');
+    expect(within(popover).getByText('NVIDIA Corporation')).toBeInTheDocument();
+    expect(within(popover).getByText('Information Technology')).toBeInTheDocument();
+    expect(within(popover).getByText('United States')).toBeInTheDocument();
+    expect(within(popover).getByTestId('exposure-company-settings-link-co-nvda')).toHaveAttribute(
+      'href',
+      '/settings/instruments?q=NVDA',
+    );
   });
 });

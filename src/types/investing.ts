@@ -783,6 +783,19 @@ export const PortfolioReportListSchema = z.object({
 
 export type PortfolioReportList = z.infer<typeof PortfolioReportListSchema>;
 
+export const LookthroughCompanyRowSchema = z.object({
+  company_id: z.string(),
+  company_name: z.string(),
+  company_ticker: z.string().nullable().catch(null).default(null),
+  sector: z.string().nullable().catch(null).default(null),
+  country_code: z.string().nullable().catch(null).default(null),
+  direct_value: z.union([z.number(), z.string()]).default(0),
+  lookthrough_value: z.union([z.number(), z.string()]).default(0),
+  total_value: z.union([z.number(), z.string()]).default(0),
+  pct: z.union([z.number(), z.string()]).default(0),
+});
+export type LookthroughCompanyRow = z.infer<typeof LookthroughCompanyRowSchema>;
+
 export const LookthroughBucketRowSchema = z.object({
   key: z.string(),
   label: z.string(),
@@ -808,7 +821,7 @@ export const LookthroughExposureResponseSchema = z.object({
   itemised_value: z.union([z.number(), z.string()]).default(0),
   not_itemised_value: z.union([z.number(), z.string()]).default(0),
   not_itemised_pct: z.union([z.number(), z.string()]).default(0),
-  by_company: z.array(z.unknown()).nullable().catch(null).default(null),
+  by_company: z.array(LookthroughCompanyRowSchema).nullable().catch(null).default(null),
   by_sector: z.array(LookthroughBucketRowSchema).nullable().catch(null).default(null),
   by_country: z.array(LookthroughBucketRowSchema).nullable().catch(null).default(null),
   by_theme: z.array(LookthroughThemeRowSchema).nullable().catch(null).default(null),

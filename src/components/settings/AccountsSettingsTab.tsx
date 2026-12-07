@@ -41,7 +41,14 @@ export const AccountsSettingsTab: React.FC = () => {
     name: string;
   } | null>(null);
 
+  const previousWorkspaceIdRef = React.useRef<string | undefined>(activeWorkspaceId);
+
   React.useEffect(() => {
+    const previousWorkspaceId = previousWorkspaceIdRef.current;
+    previousWorkspaceIdRef.current = activeWorkspaceId;
+    if (!previousWorkspaceId || previousWorkspaceId === activeWorkspaceId) {
+      return;
+    }
     setEditingAccountId(null);
     setEditingAccountName('');
     setEditingAccountType('wallet');

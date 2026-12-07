@@ -133,4 +133,41 @@ describe('HealthPage', () => {
     // The schedule query was re-issued for a different (earlier) date.
     await waitFor(() => expect(new Set(requestedDates).size).toBeGreaterThan(1));
   });
+
+  it('invalidates dashboard queries when marking a dose taken so Today briefing refreshes', async () => {
+    server.use(
+      ...emptyDefaults(),
+      http.get('*/v1/health/medications/schedule', () => HttpResponse.json([overdueSlot])),
+      http.get('*/v1/health/medications/overdue', () => HttpResponse.json([])),
+      http.put('*/v1/health/medications/med-1/events', () =>
+        HttpResponse.json({
+          public_id: 'evt-1',
+          medication_public_id: 'med-1',
+          scheduled_for: overdueSlot.scheduled_for,
+          status: 'taken',
+          taken_at: '2026-01-01T09:05:00Z',
+          note: null,
+        }),
+      ),
+    );
+
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    const invalidateSpy = vi.spyOn(client, 'invalidateQueries');
+    render(
+      <QueryClientProvider client={client}>
+        <ToastProvider>
+          <MemoryRouter>
+            <HealthPage />
+          </MemoryRouter>
+        </ToastProvider>
+      </QueryClientProvider>,
+    );
+
+    const btn = await screen.findByRole('button', { name: /Mark Metformin taken/i });
+    fireEvent.click(btn);
+
+    await waitFor(() =>
+      expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: ['dashboard'] }),
+    );
+  });
 });

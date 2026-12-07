@@ -1,8 +1,10 @@
 import React from 'react';
 import { Globe } from 'lucide-react';
+import { formatCountryCode } from '../../utils/countryFormat';
 import { formatCurrency as defaultFormatCurrency, toNumber } from '../../utils/numberFormat';
 import type { LookthroughBucketRow } from '../../types/investing';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '../ui/Card';
+import { InfoPopover } from './InfoPopover';
 
 const COUNTRY_COLORS = [
   '#3b82f6', // blue
@@ -21,24 +23,8 @@ const CIRCUMFERENCE = 2 * Math.PI * DONUT_RADIUS;
 const GAP = 3;
 const MAX_VISIBLE_SLICES = 8;
 
-const regionNames =
-  typeof Intl !== 'undefined' && typeof Intl.DisplayNames === 'function'
-    ? new Intl.DisplayNames(['en'], { type: 'region' })
-    : null;
-
-const formatCountryLabel = (row: LookthroughBucketRow): string => {
-  const code = row.key.trim();
-  if (code === 'not_itemised') return row.label || 'Not itemised';
-  if (code.toLowerCase() === 'unknown') return 'Unknown';
-  if (/^[A-Z]{2}$/.test(code) && regionNames) {
-    try {
-      return regionNames.of(code) || row.label || code;
-    } catch {
-      return row.label || code;
-    }
-  }
-  return row.label || code;
-};
+const formatCountryLabel = (row: LookthroughBucketRow): string =>
+  formatCountryCode(row.key, row.label);
 
 interface CountrySplitCardProps {
   byCountry: LookthroughBucketRow[] | null | undefined;
@@ -106,7 +92,22 @@ export const CountrySplitCard: React.FC<CountrySplitCardProps> = ({
             <Globe className="h-5 w-5" />
           </div>
           <div>
-            <CardTitle>Country Split</CardTitle>
+            <div className="flex items-center gap-1.5">
+              <CardTitle>Country Split</CardTitle>
+              <InfoPopover
+                title="Country Split"
+                testId="country-split-info-trigger"
+                settingsTo="/settings/instruments"
+                settingsLabel="Manage instruments & constituents"
+                description={
+                  <p>
+                    Maps direct stocks and underlying fund constituents by company country code on
+                    a <strong className="text-slate-100">Holdings Value</strong> basis (excluding
+                    idle cash). Positions missing country metadata appear under Not itemised.
+                  </p>
+                }
+              />
+            </div>
             <CardDescription>Look-through exposure by company country</CardDescription>
           </div>
         </div>
