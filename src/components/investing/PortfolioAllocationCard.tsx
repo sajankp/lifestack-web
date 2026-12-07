@@ -127,6 +127,7 @@ export const PortfolioAllocationCard: React.FC<PortfolioAllocationCardProps> = (
               <h3 className="font-semibold text-white text-base">Portfolio Allocation</h3>
               <InfoPopover
                 title="Asset Classes vs Sectors"
+                ariaLabel="About portfolio allocation breakdown"
                 testId="allocation-info-trigger"
                 settingsTo="/settings/instruments"
                 settingsLabel="Manage instruments & constituents"
