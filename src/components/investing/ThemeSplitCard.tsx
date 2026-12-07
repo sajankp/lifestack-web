@@ -4,6 +4,7 @@ import { formatCurrency as defaultFormatCurrency, toNumber } from '../../utils/n
 import type { LookthroughThemeRow, ThemeWeight } from '../../types/investing';
 import { themeLabel } from '../../utils/themeLabel';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '../ui/Card';
+import { InfoPopover } from './InfoPopover';
 
 const ALLOCATION_COLORS = [
   '#3b82f6', // blue
@@ -46,6 +47,35 @@ interface Slice {
   donutShare: number;
   color: string;
 }
+
+const ThemeSplitTitle: React.FC = () => (
+  <div>
+    <div className="flex items-center gap-1.5">
+      <CardTitle>Theme Split</CardTitle>
+      <InfoPopover
+        title="Theme Split vs Sectors"
+        testId="theme-split-info-trigger"
+        settingsTo="/settings/instruments"
+        settingsLabel="Manage instruments & holdings"
+        description={
+          <>
+            <p>
+              <strong className="text-slate-100">Themes</strong> track your custom thesis tags on
+              holdings (for example, <em>US equities</em> or <em>Semis &amp; AI</em>). Because one
+              holding can have multiple tags, totals can exceed 100%, and untagged holdings sit
+              under Untagged.
+            </p>
+            <p>
+              <strong className="text-slate-100">Sectors</strong> (in Portfolio Allocation) classify
+              each underlying company by GICS industry via look-through and always sum to 100%.
+            </p>
+          </>
+        }
+      />
+    </div>
+    <CardDescription>Portfolio weight by investment theme</CardDescription>
+  </div>
+);
 
 export const ThemeSplitCard: React.FC<ThemeSplitCardProps> = ({
   byTheme,
@@ -103,10 +133,7 @@ export const ThemeSplitCard: React.FC<ThemeSplitCardProps> = ({
             <div className="rounded-lg bg-purple-500/10 p-2 text-purple-400">
               <PieChart className="h-5 w-5" />
             </div>
-            <div>
-              <CardTitle>Theme Split</CardTitle>
-              <CardDescription>Portfolio weight by investment theme</CardDescription>
-            </div>
+            <ThemeSplitTitle />
           </div>
           <div className="text-right">
             <div className="text-xs font-semibold text-slate-400 uppercase tracking-wider">
@@ -258,8 +285,7 @@ export const ThemeSplitCard: React.FC<ThemeSplitCardProps> = ({
     return (
       <Card data-testid="theme-split-card" className="p-5">
         <CardHeader>
-          <CardTitle>Theme Split</CardTitle>
-          <CardDescription>Portfolio weight by investment theme</CardDescription>
+          <ThemeSplitTitle />
         </CardHeader>
         <CardContent>
           <div className="rounded-xl border border-slate-700/30 bg-slate-900/30 p-6 text-center text-xs text-slate-400">
@@ -277,10 +303,7 @@ export const ThemeSplitCard: React.FC<ThemeSplitCardProps> = ({
           <div className="rounded-lg bg-purple-500/10 p-2 text-purple-400">
             <PieChart className="h-5 w-5" />
           </div>
-          <div>
-            <CardTitle>Theme Split</CardTitle>
-            <CardDescription>Portfolio weight by investment theme</CardDescription>
-          </div>
+          <ThemeSplitTitle />
         </div>
         <div className="text-right">
           <div className="text-xs font-semibold text-slate-400 uppercase tracking-wider">

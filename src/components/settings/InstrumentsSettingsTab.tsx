@@ -1,6 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { CheckCircle2, Edit2, Layers, Plus, Search, Trash2 } from 'lucide-react';
+import { useSearchParams } from 'react-router';
 import { useActiveWorkspace } from '../../hooks/useActiveWorkspace';
 import { queryKeys } from '../../lib/queryKeys';
 import {
@@ -32,10 +33,13 @@ const instrumentTypeOptions = [
 
 export const InstrumentsSettingsTab: React.FC = () => {
   const queryClient = useQueryClient();
+  const [searchParams] = useSearchParams();
+  const initialQuery = searchParams.get('q') ?? '';
   const { activeWorkspace: currentWorkspace } = useActiveWorkspace(true);
   const activeWorkspaceId = currentWorkspace?.public_id;
 
-  const [instrumentSearch, setInstrumentSearch] = useState('');
+  const [searchOverride, setSearchOverride] = useState<string | null>(null);
+  const instrumentSearch = searchOverride ?? initialQuery;
   const [instrumentTypeFilter, setInstrumentTypeFilter] = useState<'all' | InstrumentType>('all');
   const [isAddInstrumentOpen, setIsAddInstrumentOpen] = useState(false);
   const [newInstrumentSymbol, setNewInstrumentSymbol] = useState('');
@@ -277,7 +281,7 @@ export const InstrumentsSettingsTab: React.FC = () => {
               className="pl-9"
               placeholder="Search symbol, name, ISIN, ticker..."
               value={instrumentSearch}
-              onChange={(e) => setInstrumentSearch(e.target.value)}
+              onChange={(e) => setSearchOverride(e.target.value)}
             />
           </div>
 
@@ -415,11 +419,29 @@ export const InstrumentsSettingsTab: React.FC = () => {
               {filteredInstruments.length === 0 && (
                 <tr>
                   <td colSpan={5} className="px-4 py-8 text-center text-slate-500">
-                    {isInstrumentsLoading
-                      ? 'Loading instruments...'
-                      : instrumentSearch.trim()
-                        ? 'No instruments match your search filter.'
-                        : 'No instruments found. Click "Add Instrument" to create your first security.'}
+                    {isInstrumentsLoading ? (
+                      'Loading instruments...'
+                    ) : instrumentSearch.trim() ? (
+                      <div className="space-y-2">
+                        <p>
+                          No instruments match{' '}
+                          <span className="font-medium text-slate-300">
+                            &ldquo;{instrumentSearch}&rdquo;
+                          </span>
+                          . If this company is inside a fund or ETF, open that fund&apos;s
+                          Constituents modal.
+                        </p>
+                        <button
+                          type="button"
+                          onClick={() => setSearchOverride('')}
+                          className="text-xs font-medium text-cyan-300 hover:text-cyan-200"
+                        >
+                          Clear search filter
+                        </button>
+                      </div>
+                    ) : (
+                      'No instruments found. Click "Add Instrument" to create your first security.'
+                    )}
                   </td>
                 </tr>
               )}

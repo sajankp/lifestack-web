@@ -1134,4 +1134,48 @@ describe('MasterConfigPage', () => {
       expect(screen.getByTestId('master-account-name')).toHaveValue('');
     });
   });
+
+  it('pre-fills instrument search from the ?q= query parameter', async () => {
+    const workspaceId = '99999999-9999-9999-9999-999999999993';
+    useWorkspaceStore.getState().setActiveWorkspaceId(workspaceId);
+
+    server.use(
+      http.get('*/v1/investing/instruments', () =>
+        HttpResponse.json([
+          {
+            public_id: 'inst-qqq',
+            symbol: 'QQQ',
+            name: 'Invesco QQQ Trust',
+            instrument_type: 'etf',
+            ticker: 'QQQ',
+            isin: 'US46090E1038',
+            exchange: 'NASDAQ',
+            is_active: true,
+            created_at: '2026-01-01T00:00:00Z',
+            updated_at: '2026-01-01T00:00:00Z',
+          },
+          {
+            public_id: 'inst-aapl',
+            symbol: 'AAPL',
+            name: 'Apple Inc.',
+            instrument_type: 'stock',
+            ticker: 'AAPL',
+            isin: 'US0378331005',
+            exchange: 'NASDAQ',
+            is_active: true,
+            created_at: '2026-01-01T00:00:00Z',
+            updated_at: '2026-01-01T00:00:00Z',
+          },
+        ]),
+      ),
+      ...commonHandlers(workspaceId, 'Search Workspace'),
+    );
+
+    renderWithQuery(<MasterConfigPage />, ['/settings/instruments?q=QQQ']);
+
+    const searchInput = await screen.findByTestId('master-instrument-search');
+    expect(searchInput).toHaveValue('QQQ');
+    expect(await screen.findByTestId('master-instrument-row-inst-qqq')).toBeInTheDocument();
+    expect(screen.queryByTestId('master-instrument-row-inst-aapl')).not.toBeInTheDocument();
+  });
 });

@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { PieChart } from 'lucide-react';
 import { investingService } from '../../services/investing';
+import { InfoPopover } from './InfoPopover';
 import { useCurrencyFormatter } from '../../hooks/useDisplayProfile';
 import { toNumber } from '../../utils/numberFormat';
 import { queryKeys } from '../../lib/queryKeys';
@@ -122,7 +123,30 @@ export const PortfolioAllocationCard: React.FC<PortfolioAllocationCardProps> = (
             <PieChart className="h-5 w-5" />
           </div>
           <div>
-            <h3 className="font-semibold text-white text-base">Portfolio Allocation</h3>
+            <div className="flex items-center gap-1.5">
+              <h3 className="font-semibold text-white text-base">Portfolio Allocation</h3>
+              <InfoPopover
+                title="Asset Classes vs Sectors"
+                testId="allocation-info-trigger"
+                settingsTo="/settings/instruments"
+                settingsLabel="Manage instruments & constituents"
+                description={
+                  <>
+                    <p>
+                      <strong className="text-slate-100">Asset Classes</strong> include brokerage
+                      cash (Total Value).
+                    </p>
+                    <p>
+                      <strong className="text-slate-100">Sectors</strong> classify underlying
+                      companies across stocks and ETF/fund constituents by GICS industry out of{' '}
+                      <strong className="text-slate-100">Holdings Value</strong> (always sums to
+                      100%) — unlike <strong className="text-slate-100">Themes</strong>, which are
+                      custom tags you assign per holding.
+                    </p>
+                  </>
+                }
+              />
+            </div>
             <p className="text-xs text-slate-400">
               Breakdown by {dimension === 'asset_class' ? 'asset class' : 'sector'}
             </p>
