@@ -11,7 +11,7 @@ import { SkeletonList } from '../../components/ui/FeedbackStates';
 import { formatDateInput } from './format';
 import { PortfolioAllocationCard } from '../../components/investing/PortfolioAllocationCard';
 import { ThemeSplitCard } from '../../components/investing/ThemeSplitCard';
-import { useActiveWorkspace } from '../../hooks/useActiveWorkspace';
+import { CountrySplitCard } from '../../components/investing/CountrySplitCard';
 
 // Fixed-order categorical palette (validated for the app's dark surface —
 // see .agent/skills dataviz reference). "Other" gets the neutral slate tone
@@ -49,17 +49,11 @@ export const ExposureTab: React.FC<ExposureTabProps> = ({ currencyDisplayPrefere
 
   const analyticsCurrency = exposureRes.data?.currency;
 
-  const { activeWorkspaceId } = useActiveWorkspace(true);
-  const portfolioReportsRes = useQuery({
-    queryKey: queryKeys.investing.portfolioReports.list({
-      workspaceId: activeWorkspaceId ?? undefined,
-      limit: 1,
-    }),
-    queryFn: () =>
-      investingService.getPortfolioReports(activeWorkspaceId!, undefined, undefined, 1),
-    enabled: !!activeWorkspaceId,
+  const lookthroughRes = useQuery({
+    queryKey: queryKeys.investing.lookthroughExposure(analyticsAsOf),
+    queryFn: () => investingService.getLookthroughExposure(analyticsAsOf),
   });
-  const latestReport = portfolioReportsRes.data?.items?.[0] ?? null;
+  const lookthroughExposure = lookthroughRes.data;
 
   const sortedExposureRows = useMemo(
     () =>
@@ -366,7 +360,34 @@ export const ExposureTab: React.FC<ExposureTabProps> = ({ currencyDisplayPrefere
         </div>
       </div>
 
-      {latestReport ? <ThemeSplitCard themeWeights={latestReport.theme_weights} /> : null}
+      {lookthroughRes.isLoading ? (
+        <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+          <div className="rounded-2xl border border-slate-700/50 bg-slate-800/30 p-5">
+            <SkeletonList rows={3} />
+          </div>
+          <div className="rounded-2xl border border-slate-700/50 bg-slate-800/30 p-5">
+            <SkeletonList rows={3} />
+          </div>
+        </div>
+      ) : (
+        <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+          <CountrySplitCard
+            byCountry={lookthroughExposure?.by_country}
+            totalValue={lookthroughExposure?.total_value}
+            currency={lookthroughExposure?.currency ?? analyticsCurrency}
+            currencyDisplayPreference={currencyDisplayPreference}
+            formatCurrency={formatCurrency}
+          />
+          <ThemeSplitCard
+            byTheme={lookthroughExposure?.by_theme}
+            unthemedValue={lookthroughExposure?.unthemed_value}
+            totalValue={lookthroughExposure?.total_value}
+            currency={lookthroughExposure?.currency ?? analyticsCurrency}
+            currencyDisplayPreference={currencyDisplayPreference}
+            formatCurrency={formatCurrency}
+          />
+        </div>
+      )}
     </div>
   );
 };

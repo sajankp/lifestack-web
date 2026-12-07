@@ -485,6 +485,27 @@ describe('InvestingPage', () => {
           ],
         }),
       ),
+      http.get('*/v1/investing/analytics/lookthrough-exposure', () =>
+        HttpResponse.json({
+          as_of_date: '2026-05-24',
+          currency: 'USD',
+          analysis_status: 'complete',
+          group_by: null,
+          total_value: '1000.00',
+          itemised_value: '1000.00',
+          not_itemised_value: '0.00',
+          not_itemised_pct: '0.00',
+          by_company: [],
+          by_sector: [],
+          by_country: [{ key: 'US', label: 'US', value: '1000.00', pct: '100.00' }],
+          by_theme: [{ theme: 'us_equities', holdings_count: 1, value: '1000.00', pct: '100.00' }],
+          unthemed_value: '0.00',
+          fund_coverage: [],
+          warnings: [],
+          fx_as_of: null,
+          fx_rates_used: {},
+        }),
+      ),
     );
 
     renderWithQuery(<InvestingPage />);

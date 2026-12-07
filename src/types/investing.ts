@@ -782,3 +782,40 @@ export const PortfolioReportListSchema = z.object({
 });
 
 export type PortfolioReportList = z.infer<typeof PortfolioReportListSchema>;
+
+export const LookthroughBucketRowSchema = z.object({
+  key: z.string(),
+  label: z.string(),
+  value: z.union([z.number(), z.string()]).default(0),
+  pct: z.union([z.number(), z.string()]).default(0),
+});
+export type LookthroughBucketRow = z.infer<typeof LookthroughBucketRowSchema>;
+
+export const LookthroughThemeRowSchema = z.object({
+  theme: z.string(),
+  holdings_count: z.number().default(0),
+  value: z.union([z.number(), z.string()]).default(0),
+  pct: z.union([z.number(), z.string()]).default(0),
+});
+export type LookthroughThemeRow = z.infer<typeof LookthroughThemeRowSchema>;
+
+export const LookthroughExposureResponseSchema = z.object({
+  as_of_date: z.string().default(''),
+  currency: z.string().nullable().catch(null).default(null),
+  analysis_status: z.string().default('complete'),
+  group_by: z.string().nullable().catch(null).default(null),
+  total_value: z.union([z.number(), z.string()]).default(0),
+  itemised_value: z.union([z.number(), z.string()]).default(0),
+  not_itemised_value: z.union([z.number(), z.string()]).default(0),
+  not_itemised_pct: z.union([z.number(), z.string()]).default(0),
+  by_company: z.array(z.unknown()).nullable().catch(null).default(null),
+  by_sector: z.array(LookthroughBucketRowSchema).nullable().catch(null).default(null),
+  by_country: z.array(LookthroughBucketRowSchema).nullable().catch(null).default(null),
+  by_theme: z.array(LookthroughThemeRowSchema).nullable().catch(null).default(null),
+  unthemed_value: z.union([z.number(), z.string()]).nullable().catch(null).default(null),
+  fund_coverage: z.array(z.unknown()).default([]),
+  warnings: z.array(z.string()).default([]),
+  fx_as_of: z.string().nullable().catch(null).default(null),
+  fx_rates_used: z.record(z.string(), z.union([z.number(), z.string()])).default({}),
+});
+export type LookthroughExposureResponse = z.infer<typeof LookthroughExposureResponseSchema>;
