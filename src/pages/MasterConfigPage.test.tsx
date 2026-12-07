@@ -1,5 +1,5 @@
 import React from 'react';
-import { render, screen, waitFor, fireEvent } from '@testing-library/react';
+import { render, screen, waitFor, fireEvent, act } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter } from 'react-router';
 import { ToastProvider } from '../components/ui/toast';
@@ -1077,6 +1077,61 @@ describe('MasterConfigPage', () => {
         company_isin: 'US0378331005',
         weight: '0.0880',
       });
+    });
+  });
+
+  it('preserves typed account name when active workspace first finishes loading, and clears it on real workspace switch', async () => {
+    const ws1 = '99999999-9999-9999-9999-999999999991';
+    const ws2 = '99999999-9999-9999-9999-999999999992';
+    useWorkspaceStore.getState().clearActiveWorkspace();
+
+    let resolveWorkspaces!: (value: Response) => void;
+    let resolved = false;
+    const workspacesGate = new Promise<Response>((resolve) => {
+      resolveWorkspaces = resolve;
+    });
+
+    server.use(
+      http.get('*/v1/platform/workspaces/', async () => {
+        if (!resolved) {
+          return workspacesGate;
+        }
+        return HttpResponse.json({
+          items: [
+            { public_id: ws1, name: 'Workspace One', description: null, is_active: true, role: 'owner' },
+            { public_id: ws2, name: 'Workspace Two', description: null, is_active: true, role: 'owner' },
+          ],
+        });
+      }),
+      ...commonHandlers(ws1, 'Workspace One'),
+    );
+
+    renderWithQuery(<MasterConfigPage />, ['/settings/accounts']);
+
+    const nameInput = await screen.findByTestId('master-account-name');
+    fireEvent.change(nameInput, { target: { value: 'Monthly 15th Wallet' } });
+    expect(nameInput).toHaveValue('Monthly 15th Wallet');
+
+    resolved = true;
+    resolveWorkspaces(
+      HttpResponse.json({
+        items: [
+          { public_id: ws1, name: 'Workspace One', description: null, is_active: true, role: 'owner' },
+          { public_id: ws2, name: 'Workspace Two', description: null, is_active: true, role: 'owner' },
+        ],
+      }),
+    );
+
+    await waitFor(() => {
+      expect(useWorkspaceStore.getState().activeWorkspaceId).toBe(ws1);
+    });
+    expect(screen.getByTestId('master-account-name')).toHaveValue('Monthly 15th Wallet');
+
+    act(() => {
+      useWorkspaceStore.getState().setActiveWorkspaceId(ws2);
+    });
+    await waitFor(() => {
+      expect(screen.getByTestId('master-account-name')).toHaveValue('');
     });
   });
 });
