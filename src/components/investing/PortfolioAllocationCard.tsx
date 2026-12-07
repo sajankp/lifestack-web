@@ -80,7 +80,10 @@ export const PortfolioAllocationCard: React.FC<PortfolioAllocationCardProps> = (
 
   const allocation = data as PortfolioAllocationResponse;
   const currency = allocation.currency || displayCurrency;
-  const totalValue = toNumber(allocation.total_portfolio_value);
+  const totalPortfolioValue = toNumber(allocation.total_portfolio_value);
+  const holdingsValue = toNumber(allocation.holdings_value);
+  const centerValue = dimension === 'asset_class' ? totalPortfolioValue : holdingsValue;
+  const centerLabel = dimension === 'asset_class' ? 'Total Value' : 'Holdings Value';
   const items: Array<{
     key: string;
     label: string;
@@ -106,7 +109,7 @@ export const PortfolioAllocationCard: React.FC<PortfolioAllocationCardProps> = (
       };
     });
 
-  const hasHoldings = items.length > 0 && totalValue > 0;
+  const hasHoldings = items.length > 0 && centerValue > 0;
 
   return (
     <div
@@ -192,10 +195,13 @@ export const PortfolioAllocationCard: React.FC<PortfolioAllocationCardProps> = (
             </svg>
             <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
               <span className="text-[10px] uppercase font-bold text-slate-400 tracking-wider">
-                Total Value
+                {centerLabel}
               </span>
-              <span className="text-sm font-extrabold text-white text-center px-2 truncate max-w-[130px]">
-                {formatCurrency(totalValue, currency, currencyDisplayPreference)}
+              <span
+                data-testid="allocation-center-value"
+                className="text-sm font-extrabold text-white text-center px-2 truncate max-w-[130px]"
+              >
+                {formatCurrency(centerValue, currency, currencyDisplayPreference)}
               </span>
             </div>
           </div>

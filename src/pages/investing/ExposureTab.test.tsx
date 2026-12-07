@@ -46,8 +46,26 @@ const exposure = (overrides: Record<string, unknown> = {}) => ({
 
 const serve = ({
   exposureBody = exposure(),
-  themeWeights = { semis_ai: 50, gold: 34 } as Record<string, number>,
-  withReport = true,
+  byTheme = [
+    { theme: 'semis_ai', holdings_count: 1, value: '1375000.00', pct: '50.00' },
+    { theme: 'gold', holdings_count: 1, value: '935000.00', pct: '34.00' },
+  ],
+  byCountry = [
+    { key: 'IN', label: 'IN', value: '1650000.00', pct: '60.00' },
+    { key: 'US', label: 'US', value: '1100000.00', pct: '40.00' },
+  ],
+  unthemedValue = '440000.00',
+  totalValue = '2750000.00',
+  onPortfolioReportsRequested,
+  onLookthroughRequested,
+}: {
+  exposureBody?: Record<string, unknown>;
+  byTheme?: Array<{ theme: string; holdings_count: number; value: string; pct: string }>;
+  byCountry?: Array<{ key: string; label: string; value: string; pct: string }>;
+  unthemedValue?: string;
+  totalValue?: string;
+  onPortfolioReportsRequested?: () => void;
+  onLookthroughRequested?: (asOf: string | null) => void;
 } = {}) => {
   server.use(
     http.get('*/v1/platform/workspaces/', () =>
@@ -86,23 +104,33 @@ const serve = ({
         sectors: [],
       }),
     ),
-    http.get('*/v1/investing/portfolio-reports', () =>
-      HttpResponse.json({
-        total: withReport ? 1 : 0,
-        next_cursor: null,
-        items: withReport
-          ? [
-              {
-                public_id: '550e8400-e29b-41d4-a716-446655440000',
-                as_of: '2026-11-28',
-                run_id: 'r',
-                theme_weights: themeWeights,
-                created_at: '2026-11-28T00:00:00Z',
-              },
-            ]
-          : [],
-      }),
-    ),
+    http.get('*/v1/investing/analytics/lookthrough-exposure', ({ request }) => {
+      const url = new URL(request.url);
+      onLookthroughRequested?.(url.searchParams.get('as_of'));
+      return HttpResponse.json({
+        as_of_date: url.searchParams.get('as_of') || '2026-11-28',
+        currency: 'INR',
+        analysis_status: 'complete',
+        group_by: null,
+        total_value: totalValue,
+        itemised_value: totalValue,
+        not_itemised_value: '0.00',
+        not_itemised_pct: '0.00',
+        by_company: [],
+        by_sector: [],
+        by_country: byCountry,
+        by_theme: byTheme,
+        unthemed_value: unthemedValue,
+        fund_coverage: [],
+        warnings: [],
+        fx_as_of: null,
+        fx_rates_used: {},
+      });
+    }),
+    http.get('*/v1/investing/portfolio-reports', () => {
+      onPortfolioReportsRequested?.();
+      return HttpResponse.json({ total: 0, next_cursor: null, items: [] });
+    }),
     http.get('*/v1/finance/settings/user', () =>
       HttpResponse.json({
         reporting_currency_override_code: null,
@@ -165,23 +193,36 @@ describe('ExposureTab', () => {
     expect(screen.queryByTestId('analytics-warnings-summary')).not.toBeInTheDocument();
   });
 
-  it('shows themes from the latest report with readable names and the gap explained', async () => {
-    serve();
+  it('shows live themes and country split without fetching portfolio reports', async () => {
+    let reportCalled = false;
+    let lookthroughAsOf: string | null = null;
+    serve({
+      onPortfolioReportsRequested: () => {
+        reportCalled = true;
+      },
+      onLookthroughRequested: (asOf) => {
+        lookthroughAsOf = asOf;
+      },
+    });
     renderTab();
 
-    const card = await screen.findByTestId('theme-split-card');
-    expect(within(card).getAllByText('Semis & AI').length).toBeGreaterThan(0);
-    expect(within(card).queryByText('semis_ai')).not.toBeInTheDocument();
-    expect(within(card).getByTestId('theme-gap')).toHaveTextContent(
-      '84% grouped, 16% not itemised',
-    );
+    const themeCard = await screen.findByTestId('theme-split-card');
+    expect(within(themeCard).getAllByText('Semis & AI').length).toBeGreaterThan(0);
+    expect(within(themeCard).queryByText('semis_ai')).not.toBeInTheDocument();
+    expect(within(themeCard).getByTestId('theme-untagged')).toHaveTextContent('4,40,000');
+
+    const countryCard = await screen.findByTestId('country-split-card');
+    expect(within(countryCard).getByText('India')).toBeInTheDocument();
+    expect(within(countryCard).getByText('United States')).toBeInTheDocument();
+    expect(lookthroughAsOf).toBeTruthy();
+    expect(reportCalled).toBe(false);
   });
 
-  it('has no theme card before any report exists', async () => {
-    serve({ withReport: false });
+  it('shows empty theme card when no live theme tags exist', async () => {
+    serve({ byTheme: [], unthemedValue: '2750000.00' });
     renderTab();
-    await screen.findByTestId('investing-exposure-summary');
-    expect(screen.queryByTestId('theme-split-card')).not.toBeInTheDocument();
+    const themeCard = await screen.findByTestId('theme-split-card');
+    expect(within(themeCard).getByText(/No theme tags assigned/i)).toBeInTheDocument();
   });
 
   it('no longer carries the report cards that copy LifeStack numbers, or instrument admin', async () => {

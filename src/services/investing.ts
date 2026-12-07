@@ -10,6 +10,7 @@ import {
   InstrumentSchema,
   InvestingOrderSchema,
   InvestingSummarySchema,
+  LookthroughExposureResponseSchema,
   OverlapAnalyticsSchema,
   PaginatedCorporateActionsSchema,
   PaginatedDividendsSchema,
@@ -59,6 +60,7 @@ import type {
   InvestingOrderCreate,
   InvestingOrderUpdate,
   InvestingSummary,
+  LookthroughExposureResponse,
   OrderType,
   OverlapAnalytics,
   PerformanceSummary,
@@ -237,6 +239,16 @@ export const investingService = {
   getExposureAnalytics: async (asOf: string): Promise<ExposureAnalytics> => {
     const response = await api.get('/investing/analytics/exposure', { params: { as_of: asOf } });
     return ExposureAnalyticsSchema.parse(response.data);
+  },
+
+  getLookthroughExposure: async (
+    asOf?: string,
+    groupBy?: 'company' | 'sector' | 'country' | 'theme',
+  ): Promise<LookthroughExposureResponse> => {
+    const response = await api.get('/investing/analytics/lookthrough-exposure', {
+      params: { as_of: asOf, group_by: groupBy },
+    });
+    return LookthroughExposureResponseSchema.parse(response.data);
   },
 
   getOverlapAnalytics: async (asOf: string): Promise<OverlapAnalytics> => {

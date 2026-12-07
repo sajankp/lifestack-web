@@ -64,4 +64,28 @@ describe('ThemeSplitCard', () => {
 
     expect(screen.queryByTestId('theme-gap')).not.toBeInTheDocument();
   });
+
+  it('renders live by_theme exposure with currency values, untagged remainder, and >100% overlap', () => {
+    render(
+      <ThemeSplitCard
+        byTheme={[
+          { theme: 'semis_ai', holdings_count: 2, value: '60000.00', pct: '60.00' },
+          { theme: 'us_equities', holdings_count: 3, value: '50000.00', pct: '50.00' },
+        ]}
+        unthemedValue="20000.00"
+        totalValue="100000.00"
+        currency="USD"
+        currencyDisplayPreference="symbol"
+      />,
+    );
+
+    expect(screen.getByTestId('theme-split-card')).toBeInTheDocument();
+    expect(screen.getAllByText('Semis & AI').length).toBeGreaterThan(0);
+    expect(screen.getAllByText('US equities').length).toBeGreaterThan(0);
+    expect(screen.getByText('60.0%')).toBeInTheDocument();
+    expect(screen.getByText('50.0%')).toBeInTheDocument();
+    expect(screen.getByText('$60,000.00')).toBeInTheDocument();
+    expect(screen.getByTestId('theme-untagged')).toHaveTextContent('$20,000.00');
+    expect(screen.getByTestId('theme-untagged')).toHaveTextContent('20.0%');
+  });
 });
