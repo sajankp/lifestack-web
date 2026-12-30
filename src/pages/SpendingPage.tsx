@@ -284,17 +284,12 @@ export const SpendingPage: React.FC = () => {
     }));
   }, [budgetsDuration, budgetPerformanceQuery.data]);
 
-  const currentMonthValue = useMemo(() => getCurrentMonthValue(), []);
-  const currentMonthRange = useMemo(
-    () => monthValueToDateRange(currentMonthValue),
-    [currentMonthValue],
-  );
   const summaryQuery = useQuery({
-    queryKey: queryKeys.spending.summary(currentMonthRange.fromDate, currentMonthRange.toDate),
+    queryKey: queryKeys.spending.summary(budgetsRange.fromDate, budgetsRange.toDate),
     queryFn: () =>
       spendingService.getTransactionSummary({
-        fromDate: currentMonthRange.fromDate,
-        toDate: currentMonthRange.toDate,
+        fromDate: budgetsRange.fromDate,
+        toDate: budgetsRange.toDate,
       }),
   });
 
@@ -709,7 +704,7 @@ export const SpendingPage: React.FC = () => {
         <div className="relative col-span-2 overflow-hidden rounded-2xl sm:col-span-1 border border-slate-800 bg-slate-900/60 p-4 sm:p-5 backdrop-blur-xl transition-all duration-300 hover:border-slate-700">
           <div className="flex items-center justify-between">
             <span className="text-xs font-semibold uppercase tracking-wider text-slate-400">
-              Month Spent ({currentMonthValue})
+              Month Spent ({budgetsMonth})
             </span>
             <div className="rounded-xl bg-red-500/10 p-2 text-red-400">
               <ArrowDownCircle className="h-4 w-4" />
