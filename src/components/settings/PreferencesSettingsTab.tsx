@@ -1,17 +1,41 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useMutation } from '@tanstack/react-query';
+import { useActiveWorkspace } from '../../hooks/useActiveWorkspace';
 import { authService } from '../../services/auth';
 import { useAuthStore } from '../../store/authStore';
 import { browserTimezone } from '../../utils/timezone';
 import { Button } from '../ui/button';
 import { Input } from '../ui/input';
 import { Label } from '../ui/label';
+import { ToggleSwitch } from '../ui/toggle-switch';
 
 export const PreferencesSettingsTab: React.FC = () => {
   const user = useAuthStore((state) => state.user);
   const setSession = useAuthStore((state) => state.setSession);
+  const { activeWorkspace } = useActiveWorkspace(true);
+  const workspaceId = activeWorkspace?.public_id;
   const detectedTimezone = browserTimezone() || 'UTC';
   const [userTimezone, setUserTimezone] = useState(user?.timezone ?? detectedTimezone);
+  const [showLauncher, setShowLauncher] = useState(true);
+
+  useEffect(() => {
+    if (workspaceId) {
+      setShowLauncher(
+        window.localStorage.getItem(`lifestack:show-capture-launcher:${workspaceId}`) !== 'false',
+      );
+    }
+  }, [workspaceId]);
+
+  const handleToggleLauncher = (checked: boolean) => {
+    setShowLauncher(checked);
+    if (workspaceId) {
+      window.localStorage.setItem(
+        `lifestack:show-capture-launcher:${workspaceId}`,
+        String(checked),
+      );
+      window.dispatchEvent(new Event('lifestack:show-capture-launcher-change'));
+    }
+  };
 
   const updateTimezoneMutation = useMutation({
     mutationFn: () => authService.updateTimezone(userTimezone.trim()),
@@ -51,8 +75,8 @@ export const PreferencesSettingsTab: React.FC = () => {
         </Button>
       </div>
       <p className="mt-3 text-xs text-slate-500">
-        Browser detected: {detectedTimezone}. Use an IANA name so daylight-saving changes are handled
-        automatically.
+        Browser detected: {detectedTimezone}. Use an IANA name so daylight-saving changes are
+        handled automatically.
       </p>
       {updateTimezoneMutation.isSuccess ? (
         <p className="mt-2 text-sm text-emerald-400">Timezone saved.</p>
@@ -62,6 +86,20 @@ export const PreferencesSettingsTab: React.FC = () => {
           Could not save that timezone. Enter a valid IANA timezone such as Asia/Kolkata.
         </p>
       ) : null}
+      <div className="mt-5 border-t border-slate-800 pt-4">
+        <h3 className="text-sm font-semibold text-white">Capture launcher</h3>
+        <p className="mt-1 text-sm text-slate-400">
+          Control the visibility of the floating quick-capture launcher.
+        </p>
+        <div className="mt-3 max-w-sm">
+          <ToggleSwitch
+            testId="settings-capture-launcher-toggle"
+            checked={showLauncher}
+            onChange={handleToggleLauncher}
+            label="Show floating capture launcher"
+          />
+        </div>
+      </div>
     </section>
   );
 };
