@@ -450,6 +450,13 @@ export const HoldingsTab: React.FC<HoldingsTabProps> = ({
             isError={holdingsRes.isError}
             onRetry={() => void holdingsRes.refetch()}
             sortedCount={sortedHoldings.length}
+            isFiltered={Boolean(
+              holdingsAccountFilter ||
+                holdingsCurrencyFilter ||
+                holdingsTypeFilter ||
+                holdingsSearch.trim() ||
+                holdings.length > 0,
+            )}
             pagedHoldings={pagedHoldings}
             holdingsSortCol={holdingsSortCol}
             holdingsSortDir={holdingsSortDir}
@@ -471,6 +478,13 @@ export const HoldingsTab: React.FC<HoldingsTabProps> = ({
             isError={holdingsRes.isError}
             onRetry={() => void holdingsRes.refetch()}
             sortedCount={sortedHoldings.length}
+            isFiltered={Boolean(
+              holdingsAccountFilter ||
+                holdingsCurrencyFilter ||
+                holdingsTypeFilter ||
+                holdingsSearch.trim() ||
+                holdings.length > 0,
+            )}
             pagedHoldings={pagedHoldings}
             safeHoldingsOffset={safeHoldingsOffset}
             onPageChange={setHoldingsOffset}
