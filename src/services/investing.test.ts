@@ -43,22 +43,19 @@ describe('investingService', () => {
     expect(api.delete).toHaveBeenCalledWith('/investing/cash-balances/c1');
   });
 
-  it('calls summary, instrument, constituent, and analytics endpoints', async () => {
+  it('calls summary, instrument, and analytics endpoints', async () => {
     vi.spyOn(api, 'get')
       .mockResolvedValueOnce({ data: { portfolio_value: '0' } } as never)
       .mockResolvedValueOnce({ data: [] } as never)
       .mockResolvedValueOnce({ data: { exposure: [] } } as never)
       .mockResolvedValueOnce({ data: { overlaps: [] } } as never);
-    vi.spyOn(api, 'post')
-      .mockResolvedValueOnce({ data: { public_id: 'i1' } } as never)
-      .mockResolvedValueOnce({ data: [] } as never);
+    vi.spyOn(api, 'post').mockResolvedValueOnce({ data: { public_id: 'i1' } } as never);
     vi.spyOn(api, 'patch').mockResolvedValueOnce({ data: { public_id: 'i1' } } as never);
 
     await investingService.getSummary();
     await investingService.getInstruments();
     await investingService.createInstrument({} as never);
     await investingService.updateInstrument('i1', { instrument_type: 'etf' });
-    await investingService.upsertInstrumentConstituents('i1', {} as never);
     await investingService.getExposureAnalytics('2026-05-24');
     await investingService.getOverlapAnalytics('2026-05-24');
 
@@ -66,7 +63,6 @@ describe('investingService', () => {
     expect(api.get).toHaveBeenNthCalledWith(2, '/investing/instruments');
     expect(api.post).toHaveBeenNthCalledWith(1, '/investing/instruments', {});
     expect(api.patch).toHaveBeenCalledWith('/investing/instruments/i1', { instrument_type: 'etf' });
-    expect(api.post).toHaveBeenNthCalledWith(2, '/investing/instruments/i1/constituents', {});
     expect(api.get).toHaveBeenNthCalledWith(3, '/investing/analytics/exposure', {
       params: { as_of: '2026-05-24' },
     });

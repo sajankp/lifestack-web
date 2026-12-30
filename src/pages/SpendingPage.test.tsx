@@ -553,12 +553,15 @@ describe('SpendingPage', () => {
     fireEvent.click(screen.getByTestId('spending-recurring-edit-rec-friday'));
 
     expect(await screen.findByText('Edit Recurring Rule')).toBeInTheDocument();
-    expect(screen.getByTestId('spending-recurring-anchor-date')).toBeDisabled();
+    expect(screen.getByTestId('spending-recurring-anchor-date')).not.toBeDisabled();
     expect(screen.getByTestId('spending-recurring-monthly-mode')).toHaveTextContent(
       'On the Nth weekday',
     );
     expect(screen.getByTestId('spending-recurring-ordinal')).toHaveTextContent('First');
     expect(screen.getByTestId('spending-recurring-weekday')).toHaveTextContent('Friday');
+
+    fireEvent.click(screen.getByTestId('spending-recurring-anchor-date'));
+    fireEvent.click(screen.getByRole('button', { name: /15th/i }));
 
     fireEvent.change(screen.getByTestId('spending-recurring-amount'), {
       target: { value: '1250' },
@@ -571,6 +574,7 @@ describe('SpendingPage', () => {
       expect(updatedPayload).toEqual(
         expect.objectContaining({
           amount: 1250,
+          anchor_date: '2026-01-15',
           frequency: 'monthly',
           monthly_mode: 'nth_weekday',
           by_ordinal: 2,

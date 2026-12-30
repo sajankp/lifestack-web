@@ -6,7 +6,6 @@ import {
   DividendSchema,
   ExposureAnalyticsSchema,
   HoldingSchema,
-  InstrumentConstituentSchema,
   InstrumentSchema,
   InvestingOrderSchema,
   InvestingSummarySchema,
@@ -50,8 +49,6 @@ import type {
   Holding,
   HoldingUpdate,
   Instrument,
-  InstrumentConstituent,
-  InstrumentConstituentUpsert,
   InstrumentCreate,
   InstrumentUpdate,
   InstrumentType,
@@ -228,14 +225,6 @@ export const investingService = {
     return ReferenceResolveResultSchema.parse(response.data);
   },
 
-  upsertInstrumentConstituents: async (
-    instrumentId: string,
-    data: InstrumentConstituentUpsert,
-  ): Promise<InstrumentConstituent[]> => {
-    const response = await api.post(`/investing/instruments/${instrumentId}/constituents`, data);
-    return z.array(InstrumentConstituentSchema).default([]).parse(response.data);
-  },
-
   getExposureAnalytics: async (asOf: string): Promise<ExposureAnalytics> => {
     const response = await api.get('/investing/analytics/exposure', { params: { as_of: asOf } });
     return ExposureAnalyticsSchema.parse(response.data);
@@ -344,18 +333,6 @@ export const investingService = {
   }): Promise<TaxProfile> => {
     const response = await api.patch('/investing/tax/profile', data);
     return TaxProfileSchema.parse(response.data);
-  },
-
-  refreshPrices: async (): Promise<{ updated: string[] }> => {
-    const response = await api.post('/investing/prices/refresh');
-    return z.object({ updated: z.array(z.string()).default([]) }).parse(response.data);
-  },
-
-  submitPrices: async (data: {
-    price_date: string;
-    prices: Array<{ holding_public_id: string; unit_price: number | string }>;
-  }): Promise<void> => {
-    await api.post('/investing/prices', data);
   },
 
   placeOrder: async (data: InvestingOrderCreate): Promise<InvestingOrder> => {

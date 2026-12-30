@@ -524,13 +524,7 @@ describe('InvestingPage', () => {
     expect(await screen.findByText(/Top 5 concentration/)).toBeInTheDocument();
   });
 
-  it('renders unit price, current value, gain/loss, and handles refresh and manual edit price actions', async () => {
-    let refreshCalled = false;
-    let submitPayload: {
-      price_date: string;
-      prices: Array<{ holding_public_id: string; unit_price: number }>;
-    } | null = null;
-
+  it('renders unit price, current value, and gain/loss without browser price-write actions', async () => {
     server.use(
       http.get('*/v1/investing/holdings', () =>
         HttpResponse.json({
@@ -547,6 +541,8 @@ describe('InvestingPage', () => {
               current_value: '1800.00',
               gain_loss: '300.00',
               gain_loss_pct: '20.00',
+              halal_verdict: 'halal',
+              theme_tags: ['AI', 'US Equity'],
               created_at: '2026-05-24T00:00:00Z',
               updated_at: '2026-05-24T00:00:00Z',
             },
@@ -615,17 +611,6 @@ describe('InvestingPage', () => {
           currency: 'USD',
         }),
       ),
-      http.post('*/v1/investing/prices/refresh', () => {
-        refreshCalled = true;
-        return HttpResponse.json({ updated: ['AAPL'] });
-      }),
-      http.post('*/v1/investing/prices', async ({ request }) => {
-        submitPayload = (await request.json()) as {
-          price_date: string;
-          prices: Array<{ holding_public_id: string; unit_price: number }>;
-        };
-        return HttpResponse.json({ ok: true });
-      }),
     );
 
     renderWithQuery(<InvestingPage />);
@@ -633,6 +618,9 @@ describe('InvestingPage', () => {
     // Wait for holding row to render
     const holdingRow = await screen.findByTestId('investing-holding-row-holding-aapl-id');
     expect(holdingRow).toBeInTheDocument();
+    expect(screen.getAllByText('halal').length).toBeGreaterThan(0);
+    expect(screen.getAllByText('AI').length).toBeGreaterThan(0);
+    expect(screen.getAllByText('US Equity').length).toBeGreaterThan(0);
 
     // Verify headers and row values
     expect(screen.getByText('Unit Price')).toBeInTheDocument();
@@ -654,31 +642,8 @@ describe('InvestingPage', () => {
     fireEvent.click(sortDirToggle);
     expect(sortDirToggle).toHaveTextContent('Desc');
 
-    // Test Refresh button
-    const refreshBtn = screen.getByTestId('investing-refresh-prices-btn');
-    fireEvent.click(refreshBtn);
-    await waitFor(() => {
-      expect(refreshCalled).toBe(true);
-    });
-
-    // Test Inline Price Edit
-    const editBtn = screen.getByTestId('investing-edit-price-holding-aapl-id');
-    fireEvent.click(editBtn);
-
-    const priceInput = screen.getByTestId('investing-price-input-holding-aapl-id');
-    expect(priceInput).toHaveValue('180');
-
-    fireEvent.change(priceInput, { target: { value: '190.50' } });
-    const saveBtn = screen.getByTestId('investing-save-price-holding-aapl-id');
-    fireEvent.click(saveBtn);
-
-    await waitFor(() => {
-      expect(submitPayload).not.toBeNull();
-    });
-    expect(submitPayload!.prices[0]).toEqual({
-      holding_public_id: 'holding-aapl-id',
-      unit_price: 190.5,
-    });
+    expect(screen.queryByTestId('investing-refresh-prices-btn')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('investing-edit-price-holding-aapl-id')).not.toBeInTheDocument();
   });
 
   it('edits holding economics and linked asset type from the holdings table', async () => {
@@ -1419,7 +1384,7 @@ describe('InvestingPage', () => {
     // Verify converted table footer totals:
     // Book Cost: 10 * 150 (USD) + 20 * 80 * 0.73 (CAD -> USD) = 1500 + 1168 = 2668.00 USD
     // Current Value: 10 * 180 (USD) + 20 * 90 * 0.73 (CAD -> USD) = 1800 + 1314 = 3114.00 USD
-    expect(screen.getAllByText('$3,114.00').length).toBe(2);
+    expect(screen.getAllByText('$3,114.00').length).toBe(3);
 
     // The strip's Value uses the performance summary's market value; the badge carries the date.
     expect(screen.getByTestId('investing-valuation-line')).toHaveTextContent(/13-Jun-2026/);

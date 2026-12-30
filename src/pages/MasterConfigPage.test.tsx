@@ -876,7 +876,7 @@ describe('MasterConfigPage', () => {
     expect(screen.getAllByText('SPY')[0]).toBeInTheDocument();
     expect(screen.getByText('SPDR S&P 500 ETF Trust')).toBeInTheDocument();
     expect(screen.getByText('ETF')).toBeInTheDocument();
-    expect(screen.getByTestId('master-instrument-constituents-inst-2')).toBeInTheDocument();
+    expect(screen.getAllByText('MCP constituents').length).toBeGreaterThan(0);
   });
 
   it('creates a new instrument with asset class and identifiers', async () => {
@@ -1010,11 +1010,9 @@ describe('MasterConfigPage', () => {
     });
   });
 
-  it('manages constituent breakdown for funds with weights', async () => {
+  it('directs fund constituent updates to MCP', async () => {
     const workspaceId = '77777777-7777-7777-7777-777777777777';
     useWorkspaceStore.getState().setActiveWorkspaceId(workspaceId);
-
-    let upsertPayload: { constituents?: Array<Record<string, unknown>> } | null = null;
 
     server.use(
       http.get('*/v1/investing/instruments', () =>
@@ -1033,51 +1031,13 @@ describe('MasterConfigPage', () => {
           },
         ]),
       ),
-      http.post('*/v1/investing/instruments/inst-etf-1/constituents', async ({ request }) => {
-        upsertPayload = (await request.json()) as {
-          constituents?: Array<Record<string, unknown>>;
-        };
-        return HttpResponse.json([
-          {
-            public_id: 'const-1',
-            company_name: 'Apple Inc',
-            company_ticker: 'AAPL',
-            company_isin: 'US0378331005',
-            weight: '0.0880',
-            as_of_date: '2026-06-11',
-          },
-        ]);
-      }),
       ...commonHandlers(workspaceId, 'Alpha Workspace'),
     );
 
     renderWithQuery(<MasterConfigPage />, ['/settings/instruments']);
 
-    const constituentsBtn = await screen.findByTestId('master-instrument-constituents-inst-etf-1');
-    fireEvent.click(constituentsBtn);
-
-    expect(await screen.findByText(/Constituent Breakdown — QQQ/)).toBeInTheDocument();
-
-    const pasteArea = await screen.findByTestId('master-constituents-paste');
-    fireEvent.change(pasteArea, {
-      target: { value: 'Apple Inc, AAPL, US0378331005, 8.8%' },
-    });
-
-    const applyPasteBtn = screen.getByTestId('master-constituents-paste-apply');
-    fireEvent.click(applyPasteBtn);
-
-    const saveBtn = screen.getByTestId('master-constituents-save');
-    fireEvent.click(saveBtn);
-
-    await waitFor(() => {
-      expect(upsertPayload).toBeDefined();
-      expect(upsertPayload?.constituents?.[0]).toEqual({
-        company_name: 'Apple Inc',
-        company_ticker: 'AAPL',
-        company_isin: 'US0378331005',
-        weight: '0.0880',
-      });
-    });
+    expect(await screen.findByText('MCP constituents')).toBeInTheDocument();
+    expect(screen.queryByTestId('master-constituents-save')).not.toBeInTheDocument();
   });
 
   it('preserves typed account name when active workspace first finishes loading, and clears it on real workspace switch', async () => {
@@ -1098,8 +1058,20 @@ describe('MasterConfigPage', () => {
         }
         return HttpResponse.json({
           items: [
-            { public_id: ws1, name: 'Workspace One', description: null, is_active: true, role: 'owner' },
-            { public_id: ws2, name: 'Workspace Two', description: null, is_active: true, role: 'owner' },
+            {
+              public_id: ws1,
+              name: 'Workspace One',
+              description: null,
+              is_active: true,
+              role: 'owner',
+            },
+            {
+              public_id: ws2,
+              name: 'Workspace Two',
+              description: null,
+              is_active: true,
+              role: 'owner',
+            },
           ],
         });
       }),
@@ -1116,8 +1088,20 @@ describe('MasterConfigPage', () => {
     resolveWorkspaces(
       HttpResponse.json({
         items: [
-          { public_id: ws1, name: 'Workspace One', description: null, is_active: true, role: 'owner' },
-          { public_id: ws2, name: 'Workspace Two', description: null, is_active: true, role: 'owner' },
+          {
+            public_id: ws1,
+            name: 'Workspace One',
+            description: null,
+            is_active: true,
+            role: 'owner',
+          },
+          {
+            public_id: ws2,
+            name: 'Workspace Two',
+            description: null,
+            is_active: true,
+            role: 'owner',
+          },
         ],
       }),
     );

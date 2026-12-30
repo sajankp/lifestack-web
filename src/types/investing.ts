@@ -79,13 +79,6 @@ export interface InstrumentUpdate {
   lock_in_months?: number | null;
 }
 
-export interface InstrumentConstituentInput {
-  company_name: string;
-  company_ticker?: string;
-  company_isin?: string;
-  weight: string;
-}
-
 // GET /v1/investing/reference/resolve (api spec-083 §5.4) — advisory lookup used
 // by the identifier-hint UX (spec-010 §3.1/§3.2/§3.5); the API schema/resolver
 // remain the authoritative gate (spec-010 §5), this is UI feedback only.
@@ -102,13 +95,6 @@ export const ReferenceResolveResultSchema = z.object({
 });
 
 export type ReferenceResolveResult = z.infer<typeof ReferenceResolveResultSchema>;
-
-export interface InstrumentConstituentUpsert {
-  as_of_date: string;
-  source: string;
-  fetched_at: string;
-  constituents: InstrumentConstituentInput[];
-}
 
 export const InstrumentConstituentSchema = z.object({
   company_id: z.string().default(''),

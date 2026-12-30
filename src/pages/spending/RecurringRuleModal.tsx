@@ -285,9 +285,7 @@ export const RecurringRuleModal: React.FC<RecurringRuleModalProps> = ({
 
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <Label className="text-slate-300 text-xs mb-1 block">
-                {editingRecurring ? 'Start Date (fixed) *' : 'Start Date *'}
-              </Label>
+              <Label className="text-slate-300 text-xs mb-1 block">Start Date *</Label>
               <Controller
                 control={form.control}
                 name="anchor_date"
@@ -297,7 +295,6 @@ export const RecurringRuleModal: React.FC<RecurringRuleModalProps> = ({
                     value={field.value}
                     onChange={field.onChange}
                     required
-                    disabled={!!editingRecurring}
                   />
                 )}
               />
