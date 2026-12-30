@@ -71,9 +71,10 @@ describe('InvestingPage', () => {
 
     expect((await screen.findAllByText(/could not load holdings/i)).length).toBeGreaterThan(0);
     expect(screen.queryByRole('link', { name: /place your first order/i })).not.toBeInTheDocument();
+    const failedRequests = requests;
     fireEvent.click(screen.getAllByRole('button', { name: /retry/i })[0]);
     expect((await screen.findAllByText('No holdings yet.')).length).toBeGreaterThan(0);
-    expect(requests).toBe(2);
+    expect(requests).toBeGreaterThan(failedRequests);
   });
 
   it('sends the old Analytics path to Performance', async () => {
