@@ -263,6 +263,7 @@ export const OrdersTab: React.FC<OrdersTabProps> = ({
               <SortableHeader
                 col="occurred_at"
                 activeCol={ordersSortCol}
+                supportedCols={['occurred_at', 'symbol']}
                 dir={ordersSortDir}
                 onSort={(c, d) => {
                   if (c === 'occurred_at' || c === 'symbol') {
@@ -277,6 +278,7 @@ export const OrdersTab: React.FC<OrdersTabProps> = ({
               <SortableHeader
                 col="order_type"
                 activeCol={ordersSortCol}
+                supportedCols={['occurred_at', 'symbol']}
                 dir={ordersSortDir}
                 onSort={(c, d) => {
                   if (c === 'occurred_at' || c === 'symbol') {
@@ -291,6 +293,7 @@ export const OrdersTab: React.FC<OrdersTabProps> = ({
               <SortableHeader
                 col="symbol"
                 activeCol={ordersSortCol}
+                supportedCols={['occurred_at', 'symbol']}
                 dir={ordersSortDir}
                 onSort={(c, d) => {
                   if (c === 'occurred_at' || c === 'symbol') {
@@ -305,6 +308,7 @@ export const OrdersTab: React.FC<OrdersTabProps> = ({
               <SortableHeader
                 col="account_name"
                 activeCol={ordersSortCol}
+                supportedCols={['occurred_at', 'symbol']}
                 dir={ordersSortDir}
                 onSort={(c, d) => {
                   if (c === 'occurred_at' || c === 'symbol') {
@@ -319,6 +323,7 @@ export const OrdersTab: React.FC<OrdersTabProps> = ({
               <SortableHeader
                 col="quantity"
                 activeCol={ordersSortCol}
+                supportedCols={['occurred_at', 'symbol']}
                 dir={ordersSortDir}
                 onSort={(c, d) => {
                   if (c === 'occurred_at' || c === 'symbol') {
@@ -334,6 +339,7 @@ export const OrdersTab: React.FC<OrdersTabProps> = ({
               <SortableHeader
                 col="price_per_unit"
                 activeCol={ordersSortCol}
+                supportedCols={['occurred_at', 'symbol']}
                 dir={ordersSortDir}
                 onSort={(c, d) => {
                   if (c === 'occurred_at' || c === 'symbol') {
@@ -349,6 +355,7 @@ export const OrdersTab: React.FC<OrdersTabProps> = ({
               <SortableHeader
                 col="gross_amount"
                 activeCol={ordersSortCol}
+                supportedCols={['occurred_at', 'symbol']}
                 dir={ordersSortDir}
                 onSort={(c, d) => {
                   if (c === 'occurred_at' || c === 'symbol') {
@@ -364,6 +371,7 @@ export const OrdersTab: React.FC<OrdersTabProps> = ({
               <SortableHeader
                 col="fees"
                 activeCol={ordersSortCol}
+                supportedCols={['occurred_at', 'symbol']}
                 dir={ordersSortDir}
                 onSort={(c, d) => {
                   if (c === 'occurred_at' || c === 'symbol') {
@@ -379,6 +387,7 @@ export const OrdersTab: React.FC<OrdersTabProps> = ({
               <SortableHeader
                 col="net_amount"
                 activeCol={ordersSortCol}
+                supportedCols={['occurred_at', 'symbol']}
                 dir={ordersSortDir}
                 onSort={(c, d) => {
                   if (c === 'occurred_at' || c === 'symbol') {
@@ -394,6 +403,7 @@ export const OrdersTab: React.FC<OrdersTabProps> = ({
               <SortableHeader
                 col="realized_gain_loss"
                 activeCol={ordersSortCol}
+                supportedCols={['occurred_at', 'symbol']}
                 dir={ordersSortDir}
                 onSort={(c, d) => {
                   if (c === 'occurred_at' || c === 'symbol') {
