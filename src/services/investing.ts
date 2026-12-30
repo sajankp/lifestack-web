@@ -363,6 +363,23 @@ export const investingService = {
     return PaginatedOrdersSchema.parse(response.data);
   },
 
+  getAllOrders: async (filters?: {
+    symbol?: string;
+    order_type?: OrderType;
+    search?: string;
+    account_id?: string;
+  }): Promise<z.infer<typeof PaginatedOrdersSchema>> => {
+    const pageSize = 200;
+    const firstPage = await investingService.getOrders(pageSize, 0, filters);
+    const items = [...firstPage.items];
+    for (let offset = firstPage.items.length; offset < firstPage.total; offset += pageSize) {
+      const page = await investingService.getOrders(pageSize, offset, filters);
+      items.push(...page.items);
+      if (page.items.length === 0) break;
+    }
+    return { ...firstPage, items };
+  },
+
   getOrder: async (publicId: string): Promise<InvestingOrder> => {
     const response = await api.get(`/investing/orders/${publicId}`);
     return InvestingOrderSchema.parse(response.data);

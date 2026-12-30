@@ -58,14 +58,14 @@ export const OrdersTab: React.FC<OrdersTabProps> = ({
 
   const ordersRes = useQuery({
     queryKey: queryKeys.investing.orders(
-      ordersOffset,
-      ordersLimit,
+      0,
+      200,
       orderSymbolFilter,
       orderTypeFilter,
       ordersAccountFilter,
     ),
     queryFn: () =>
-      investingService.getOrders(ordersLimit, ordersOffset, {
+      investingService.getAllOrders({
         search: orderSymbolFilter || undefined,
         order_type: orderTypeFilter || undefined,
         account_id: ordersAccountFilter || undefined,
@@ -187,8 +187,11 @@ export const OrdersTab: React.FC<OrdersTabProps> = ({
   }, [orders, ordersSortCol, ordersSortDir, summary.data]);
 
   const visibleOrders = useMemo(
-    () => sortedOrders.filter((o) => !ordersAccountFilter || o.account_id === ordersAccountFilter),
-    [sortedOrders, ordersAccountFilter],
+    () =>
+      sortedOrders
+        .filter((o) => !ordersAccountFilter || o.account_id === ordersAccountFilter)
+        .slice(ordersOffset, ordersOffset + ordersLimit),
+    [sortedOrders, ordersAccountFilter, ordersOffset, ordersLimit],
   );
 
   return (
