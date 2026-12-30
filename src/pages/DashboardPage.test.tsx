@@ -173,11 +173,11 @@ describe('DashboardPage (Today)', () => {
     expect(screen.queryByText(/Live totals/i)).not.toBeInTheDocument();
   });
 
-  it('shows net worth, needs you, this month and next up, in that order', async () => {
+  it('shows needs you before net worth, then this month and next up', async () => {
     use();
     renderWithQuery(<DashboardPage />);
 
-    const ids = ['today-net-worth', 'today-needs-you', 'today-this-month', 'today-next-up'];
+    const ids = ['today-needs-you', 'today-net-worth', 'today-this-month', 'today-next-up'];
     const nodes = await Promise.all(ids.map((id) => screen.findByTestId(id)));
     const inDocumentOrder = Array.from(document.querySelectorAll('[data-testid]'));
     const positions = nodes.map((node) => inDocumentOrder.indexOf(node));
@@ -283,6 +283,26 @@ describe('DashboardPage (Today)', () => {
       expect(line).toHaveTextContent('Pay rent');
       expect(line).toHaveAttribute('href', '/todo');
       expect(screen.queryByTestId('today-all-clear')).not.toBeInTheDocument();
+    });
+
+    it('places actionable exceptions before the net-worth summary', async () => {
+      use(
+        briefing([
+          {
+            severity: 'critical',
+            text: '2 overdue tasks — top: "Pay rent"',
+            actionable: true,
+            source: { route: '/todo', entity_type: 'todo', entity_public_id: 't1' },
+          },
+        ]),
+      );
+      renderWithQuery(<DashboardPage />);
+
+      const needsYou = await screen.findByTestId('today-needs-you');
+      const netWorth = screen.getByTestId('today-net-worth');
+      expect(
+        needsYou.compareDocumentPosition(netWorth) & Node.DOCUMENT_POSITION_FOLLOWING,
+      ).toBeTruthy();
     });
 
     it('does not claim All clear when the briefing cannot be loaded', async () => {

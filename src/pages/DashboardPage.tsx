@@ -156,6 +156,12 @@ export const DashboardPage: React.FC = () => {
           <OnboardingChecklist workspaceId={activeWorkspaceId} steps={checklistSteps} />
 
           <div className="space-y-4 sm:space-y-6">
+            <NeedsYouSection
+              isLoading={isBriefingLoading}
+              isError={isBriefingError}
+              lines={briefingData?.lines}
+            />
+
             <NetWorthSection
               fallbackCurrency={displayCurrency}
               currencyDisplay={currencyDisplayPreference}
@@ -164,12 +170,6 @@ export const DashboardPage: React.FC = () => {
               investmentsValue={investmentsValue}
               valuationStatus={data.investing.valuation_status}
               snapshotDate={data.investing.snapshot_date}
-            />
-
-            <NeedsYouSection
-              isLoading={isBriefingLoading}
-              isError={isBriefingError}
-              lines={briefingData?.lines}
             />
 
             <div className="grid grid-cols-1 gap-4 sm:gap-6 md:grid-cols-2">
