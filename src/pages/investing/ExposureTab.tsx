@@ -43,6 +43,9 @@ export const ExposureTab: React.FC<ExposureTabProps> = ({ currencyDisplayPrefere
   });
   const exposure = exposureRes.data;
   const exposureLoading = exposureRes.isLoading;
+  const valuationIncomplete = (exposure?.warnings ?? []).some((warning) =>
+    /no market price|fx rate .* is required|excluded .* no fx rate/i.test(warning),
+  );
 
   const overlapRes = useQuery({
     queryKey: queryKeys.investing.overlap(analyticsAsOf),
@@ -111,7 +114,9 @@ export const ExposureTab: React.FC<ExposureTabProps> = ({ currencyDisplayPrefere
   }, [sortedExposureRows, exposure?.total_lookthrough_exposure]);
 
   const formatMoneyOrDash = (amount: string | number) =>
-    analyticsCurrency ? formatCurrency(amount, analyticsCurrency, currencyDisplayPreference) : 'N/A';
+    analyticsCurrency
+      ? formatCurrency(amount, analyticsCurrency, currencyDisplayPreference)
+      : 'N/A';
 
   return (
     <div className="space-y-6" data-testid="investing-exposure">
@@ -187,13 +192,21 @@ export const ExposureTab: React.FC<ExposureTabProps> = ({ currencyDisplayPrefere
                     decomposition (resolving funds into underlying companies),
                     not whether holdings/charts have data at all. */}
               <span>
-                Look-through coverage:{' '}
+                Look-through coverage (valued positions):{' '}
                 <strong className="text-white">
                   {exposure?.snapshot_coverage != null
-                    ? `${(Number(exposure.snapshot_coverage) * 100).toFixed(0)}% of portfolio value`
+                    ? `${(Number(exposure.snapshot_coverage) * 100).toFixed(0)}%`
                     : 'N/A'}
                 </strong>
               </span>
+              {valuationIncomplete && (
+                <span
+                  className="rounded-md border border-amber-700/60 bg-amber-950/40 px-2 py-1 text-amber-200"
+                  data-testid="investing-valuation-incomplete"
+                >
+                  Valuation incomplete — missing price or FX excludes positions
+                </span>
+              )}
               <span className="text-slate-600">·</span>
               <span>
                 Decomposition status:{' '}

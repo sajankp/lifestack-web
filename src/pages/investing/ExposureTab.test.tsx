@@ -181,6 +181,18 @@ describe('ExposureTab', () => {
     expect(screen.getByTestId('investing-total-direct')).toHaveTextContent('—');
   });
 
+  it('labels exposure coverage as incomplete when holdings lack price or FX data', async () => {
+    serve({
+      exposureBody: exposure({ warnings: ['No market price for ACME on or before 2026-12-31'] }),
+    });
+    renderTab();
+
+    expect(await screen.findByTestId('investing-valuation-incomplete')).toHaveTextContent(
+      'Valuation incomplete',
+    );
+    expect(screen.getByTestId('analytics-warnings-summary')).toHaveTextContent('1 data warning');
+  });
+
   it('collapses duplicate data warnings into one line with the list behind it', async () => {
     serve({
       exposureBody: exposure({
@@ -255,7 +267,9 @@ describe('ExposureTab', () => {
     serve();
     renderTab();
 
-    expect(await screen.findByText(/Look-through coverage:/)).toBeInTheDocument();
+    expect(
+      await screen.findByText(/Look-through coverage \(valued positions\):/),
+    ).toBeInTheDocument();
     expect(screen.getByText(/Decomposition status:/)).toBeInTheDocument();
     expect(screen.queryByText(/^Coverage:/)).not.toBeInTheDocument();
   });
