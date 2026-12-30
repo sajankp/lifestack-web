@@ -343,7 +343,7 @@ export const investingService = {
   getOrders: async (
     limit: number = 50,
     offset: number = 0,
-    filters?: { symbol?: string; order_type?: OrderType; search?: string },
+    filters?: { symbol?: string; order_type?: OrderType; search?: string; account_id?: string },
   ): Promise<z.infer<typeof PaginatedOrdersSchema>> => {
     const response = await api.get('/investing/orders', {
       params: { limit, offset, ...filters },

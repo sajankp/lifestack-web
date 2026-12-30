@@ -62,11 +62,13 @@ export const OrdersTab: React.FC<OrdersTabProps> = ({
       ordersLimit,
       orderSymbolFilter,
       orderTypeFilter,
+      ordersAccountFilter,
     ),
     queryFn: () =>
       investingService.getOrders(ordersLimit, ordersOffset, {
         search: orderSymbolFilter || undefined,
         order_type: orderTypeFilter || undefined,
+        account_id: ordersAccountFilter || undefined,
       }),
   });
 
