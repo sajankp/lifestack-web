@@ -4,12 +4,7 @@ import { Edit2, Trash2 } from 'lucide-react';
 import { financeService } from '../../services/finance';
 import { investingService } from '../../services/investing';
 import type { InvestingOrder } from '../../services/investing';
-import {
-  formatCurrency,
-  formatQuantity,
-  normalizeToReportingCurrency,
-  toNumber,
-} from '../../utils/numberFormat';
+import { formatCurrency, formatQuantity, toNumber } from '../../utils/numberFormat';
 import { useDisplayProfile } from '../../hooks/useDisplayProfile';
 import { formatDate } from '../../utils/dateFormat';
 import { CompactFilterBar, CompactFilterField } from '../../components/filters/CompactFilterBar';
@@ -58,141 +53,25 @@ export const OrdersTab: React.FC<OrdersTabProps> = ({
 
   const ordersRes = useQuery({
     queryKey: queryKeys.investing.orders(
-      0,
-      200,
+      ordersOffset,
+      ordersLimit,
       orderSymbolFilter,
       orderTypeFilter,
       ordersAccountFilter,
+      ordersSortCol,
+      ordersSortDir,
     ),
     queryFn: () =>
-      investingService.getAllOrders({
+      investingService.getOrders(ordersLimit, ordersOffset, {
         search: orderSymbolFilter || undefined,
         order_type: orderTypeFilter || undefined,
         account_id: ordersAccountFilter || undefined,
+        sort_by: ordersSortCol === 'symbol' ? 'symbol' : 'occurred_at',
+        sort_dir: ordersSortDir,
       }),
   });
 
-  const orders = useMemo(() => ordersRes.data?.items ?? [], [ordersRes.data]);
-
-  const summary = useQuery({
-    queryKey: queryKeys.investing.summary(),
-    queryFn: () => investingService.getSummary(),
-  });
-
-  const sortedOrders = useMemo(() => {
-    const dir = ordersSortDir === 'asc' ? 1 : -1;
-    return [...orders].sort((a, b) => {
-      switch (ordersSortCol) {
-        case 'occurred_at': {
-          const timeA = new Date(a.occurred_at).getTime();
-          const timeB = new Date(b.occurred_at).getTime();
-          return (
-            dir * ((Number.isFinite(timeA) ? timeA : 0) - (Number.isFinite(timeB) ? timeB : 0))
-          );
-        }
-        case 'order_type':
-          return dir * a.order_type.localeCompare(b.order_type);
-        case 'symbol':
-          return dir * a.symbol.localeCompare(b.symbol);
-        case 'account_name':
-          return dir * a.account_name.localeCompare(b.account_name);
-        case 'quantity':
-          return dir * (toNumber(a.quantity) - toNumber(b.quantity));
-        case 'price_per_unit':
-          return (
-            dir *
-            (normalizeToReportingCurrency(
-              a.price_per_unit,
-              a.currency,
-              summary.data?.reporting_currency,
-              summary.data?.fx_rates_used,
-            ) -
-              normalizeToReportingCurrency(
-                b.price_per_unit,
-                b.currency,
-                summary.data?.reporting_currency,
-                summary.data?.fx_rates_used,
-              ))
-          );
-        case 'gross_amount':
-          return (
-            dir *
-            (normalizeToReportingCurrency(
-              a.gross_amount,
-              a.currency,
-              summary.data?.reporting_currency,
-              summary.data?.fx_rates_used,
-            ) -
-              normalizeToReportingCurrency(
-                b.gross_amount,
-                b.currency,
-                summary.data?.reporting_currency,
-                summary.data?.fx_rates_used,
-              ))
-          );
-        case 'fees': {
-          const feesA = toNumber(a.brokerage_fee) + toNumber(a.tax_amount) + toNumber(a.other_fees);
-          const feesB = toNumber(b.brokerage_fee) + toNumber(b.tax_amount) + toNumber(b.other_fees);
-          return (
-            dir *
-            (normalizeToReportingCurrency(
-              feesA,
-              a.currency,
-              summary.data?.reporting_currency,
-              summary.data?.fx_rates_used,
-            ) -
-              normalizeToReportingCurrency(
-                feesB,
-                b.currency,
-                summary.data?.reporting_currency,
-                summary.data?.fx_rates_used,
-              ))
-          );
-        }
-        case 'net_amount': {
-          const valA = normalizeToReportingCurrency(
-            a.net_amount,
-            a.currency,
-            summary.data?.reporting_currency,
-            summary.data?.fx_rates_used,
-          );
-          const valB = normalizeToReportingCurrency(
-            b.net_amount,
-            b.currency,
-            summary.data?.reporting_currency,
-            summary.data?.fx_rates_used,
-          );
-          return dir * (valA - valB);
-        }
-        case 'realized_gain_loss':
-          return (
-            dir *
-            (normalizeToReportingCurrency(
-              a.realized_gain_loss ?? 0,
-              a.currency,
-              summary.data?.reporting_currency,
-              summary.data?.fx_rates_used,
-            ) -
-              normalizeToReportingCurrency(
-                b.realized_gain_loss ?? 0,
-                b.currency,
-                summary.data?.reporting_currency,
-                summary.data?.fx_rates_used,
-              ))
-          );
-        default:
-          return 0;
-      }
-    });
-  }, [orders, ordersSortCol, ordersSortDir, summary.data]);
-
-  const visibleOrders = useMemo(
-    () =>
-      sortedOrders
-        .filter((o) => !ordersAccountFilter || o.account_id === ordersAccountFilter)
-        .slice(ordersOffset, ordersOffset + ordersLimit),
-    [sortedOrders, ordersAccountFilter, ordersOffset, ordersLimit],
-  );
+  const visibleOrders = ordersRes.data?.items ?? [];
 
   return (
     <div className="space-y-6">

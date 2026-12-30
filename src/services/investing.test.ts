@@ -48,6 +48,28 @@ describe('investingService', () => {
     });
   });
 
+  it('requests one filtered order page with server-side sort and pagination', async () => {
+    vi.spyOn(api, 'get').mockResolvedValueOnce({
+      data: { items: [], total: 201, limit: 50, offset: 100 },
+    } as never);
+
+    await investingService.getOrders(50, 100, {
+      account_id: 'acct-1',
+      sort_by: 'symbol',
+      sort_dir: 'asc',
+    });
+
+    expect(api.get).toHaveBeenCalledWith('/investing/orders', {
+      params: {
+        limit: 50,
+        offset: 100,
+        account_id: 'acct-1',
+        sort_by: 'symbol',
+        sort_dir: 'asc',
+      },
+    });
+  });
+
   it('loads all filtered order pages before the UI sorts and paginates', async () => {
     const page = (start: number, count: number, total: number) => ({
       items: Array.from({ length: count }, (_, index) => ({
