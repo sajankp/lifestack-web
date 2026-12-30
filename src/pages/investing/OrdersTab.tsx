@@ -265,8 +265,11 @@ export const OrdersTab: React.FC<OrdersTabProps> = ({
                 activeCol={ordersSortCol}
                 dir={ordersSortDir}
                 onSort={(c, d) => {
-                  setOrdersSortCol(c);
-                  setOrdersSortDir(d);
+                  if (c === 'occurred_at' || c === 'symbol') {
+                    setOrdersSortCol(c);
+                    setOrdersSortDir(d);
+                    setOrdersOffset(0);
+                  }
                 }}
               >
                 Date
@@ -276,8 +279,11 @@ export const OrdersTab: React.FC<OrdersTabProps> = ({
                 activeCol={ordersSortCol}
                 dir={ordersSortDir}
                 onSort={(c, d) => {
-                  setOrdersSortCol(c);
-                  setOrdersSortDir(d);
+                  if (c === 'occurred_at' || c === 'symbol') {
+                    setOrdersSortCol(c);
+                    setOrdersSortDir(d);
+                    setOrdersOffset(0);
+                  }
                 }}
               >
                 Type
@@ -287,8 +293,11 @@ export const OrdersTab: React.FC<OrdersTabProps> = ({
                 activeCol={ordersSortCol}
                 dir={ordersSortDir}
                 onSort={(c, d) => {
-                  setOrdersSortCol(c);
-                  setOrdersSortDir(d);
+                  if (c === 'occurred_at' || c === 'symbol') {
+                    setOrdersSortCol(c);
+                    setOrdersSortDir(d);
+                    setOrdersOffset(0);
+                  }
                 }}
               >
                 Symbol
@@ -298,8 +307,11 @@ export const OrdersTab: React.FC<OrdersTabProps> = ({
                 activeCol={ordersSortCol}
                 dir={ordersSortDir}
                 onSort={(c, d) => {
-                  setOrdersSortCol(c);
-                  setOrdersSortDir(d);
+                  if (c === 'occurred_at' || c === 'symbol') {
+                    setOrdersSortCol(c);
+                    setOrdersSortDir(d);
+                    setOrdersOffset(0);
+                  }
                 }}
               >
                 Account
@@ -309,8 +321,11 @@ export const OrdersTab: React.FC<OrdersTabProps> = ({
                 activeCol={ordersSortCol}
                 dir={ordersSortDir}
                 onSort={(c, d) => {
-                  setOrdersSortCol(c);
-                  setOrdersSortDir(d);
+                  if (c === 'occurred_at' || c === 'symbol') {
+                    setOrdersSortCol(c);
+                    setOrdersSortDir(d);
+                    setOrdersOffset(0);
+                  }
                 }}
                 className="text-right"
               >
@@ -321,8 +336,11 @@ export const OrdersTab: React.FC<OrdersTabProps> = ({
                 activeCol={ordersSortCol}
                 dir={ordersSortDir}
                 onSort={(c, d) => {
-                  setOrdersSortCol(c);
-                  setOrdersSortDir(d);
+                  if (c === 'occurred_at' || c === 'symbol') {
+                    setOrdersSortCol(c);
+                    setOrdersSortDir(d);
+                    setOrdersOffset(0);
+                  }
                 }}
                 className="text-right"
               >
@@ -333,8 +351,11 @@ export const OrdersTab: React.FC<OrdersTabProps> = ({
                 activeCol={ordersSortCol}
                 dir={ordersSortDir}
                 onSort={(c, d) => {
-                  setOrdersSortCol(c);
-                  setOrdersSortDir(d);
+                  if (c === 'occurred_at' || c === 'symbol') {
+                    setOrdersSortCol(c);
+                    setOrdersSortDir(d);
+                    setOrdersOffset(0);
+                  }
                 }}
                 className="text-right"
               >
@@ -345,8 +366,11 @@ export const OrdersTab: React.FC<OrdersTabProps> = ({
                 activeCol={ordersSortCol}
                 dir={ordersSortDir}
                 onSort={(c, d) => {
-                  setOrdersSortCol(c);
-                  setOrdersSortDir(d);
+                  if (c === 'occurred_at' || c === 'symbol') {
+                    setOrdersSortCol(c);
+                    setOrdersSortDir(d);
+                    setOrdersOffset(0);
+                  }
                 }}
                 className="text-right"
               >
@@ -357,8 +381,11 @@ export const OrdersTab: React.FC<OrdersTabProps> = ({
                 activeCol={ordersSortCol}
                 dir={ordersSortDir}
                 onSort={(c, d) => {
-                  setOrdersSortCol(c);
-                  setOrdersSortDir(d);
+                  if (c === 'occurred_at' || c === 'symbol') {
+                    setOrdersSortCol(c);
+                    setOrdersSortDir(d);
+                    setOrdersOffset(0);
+                  }
                 }}
                 className="text-right"
               >
@@ -369,8 +396,11 @@ export const OrdersTab: React.FC<OrdersTabProps> = ({
                 activeCol={ordersSortCol}
                 dir={ordersSortDir}
                 onSort={(c, d) => {
-                  setOrdersSortCol(c);
-                  setOrdersSortDir(d);
+                  if (c === 'occurred_at' || c === 'symbol') {
+                    setOrdersSortCol(c);
+                    setOrdersSortDir(d);
+                    setOrdersOffset(0);
+                  }
                 }}
                 className="text-right"
               >
