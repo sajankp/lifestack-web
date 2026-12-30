@@ -207,6 +207,10 @@ export const ExposureTab: React.FC<ExposureTabProps> = ({ currencyDisplayPrefere
                   Valuation incomplete — missing price or FX excludes positions
                 </span>
               )}
+              <span data-testid="investing-valuation-provenance">
+                Prices as of {exposure?.as_of_date || analyticsAsOf || 'unavailable'} · FX date{' '}
+                {exposure?.fx_as_of || 'unavailable'}
+              </span>
               <span className="text-slate-600">·</span>
               <span>
                 Decomposition status:{' '}

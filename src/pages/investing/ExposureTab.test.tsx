@@ -193,6 +193,15 @@ describe('ExposureTab', () => {
     expect(screen.getByTestId('analytics-warnings-summary')).toHaveTextContent('1 data warning');
   });
 
+  it('shows valuation and FX provenance separately from the selected analysis date', async () => {
+    serve({ exposureBody: exposure({ as_of_date: '2026-11-28', fx_as_of: null }) });
+    renderTab();
+
+    expect(await screen.findByTestId('investing-valuation-provenance')).toHaveTextContent(
+      /^Prices as of \d{4}-\d{2}-\d{2} · FX date unavailable$/,
+    );
+  });
+
   it('collapses duplicate data warnings into one line with the list behind it', async () => {
     serve({
       exposureBody: exposure({
