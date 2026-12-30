@@ -17,7 +17,10 @@ const renderNote = () =>
     </QueryClientProvider>,
   );
 
-const serve = (detail: Record<string, unknown> | null, listItems = [{ public_id: REPORT_ID }]) => {
+const serve = (
+  detail: Record<string, unknown> | null,
+  listItems: Array<Record<string, unknown>> = [{ public_id: REPORT_ID }],
+) => {
   useWorkspaceStore.getState().setActiveWorkspaceId('77777777-7777-7777-7777-777777777777');
   server.use(
     http.get('*/v1/platform/workspaces/', () =>
@@ -86,6 +89,43 @@ describe('HermesNote', () => {
     renderNote();
     await new Promise((resolve) => setTimeout(resolve, 150));
     expect(screen.queryByTestId('hermes-note')).not.toBeInTheDocument();
+  });
+
+  it('shows scalar changes between the two latest saved report snapshots', async () => {
+    const previousId = '22222222-2222-4222-8222-222222222222';
+    serve({ actions_md: 'Hold' }, [
+      { public_id: REPORT_ID, as_of: '2026-12-31' },
+      { public_id: previousId, as_of: '2026-11-28' },
+    ]);
+    server.use(
+      http.get(`*/v1/investing/portfolio-reports/${previousId}`, () =>
+        HttpResponse.json({
+          public_id: previousId,
+          run_id: 'prior',
+          as_of: '2026-11-28',
+          created_at: '2026-11-28T00:00:00Z',
+          scalars_json: { net_worth: '1000' },
+        }),
+      ),
+      http.get(`*/v1/investing/portfolio-reports/${REPORT_ID}`, () =>
+        HttpResponse.json({
+          public_id: REPORT_ID,
+          run_id: 'latest',
+          as_of: '2026-12-31',
+          created_at: '2026-12-31T00:00:00Z',
+          actions_md: 'Hold',
+          scalars_json: { net_worth: '1100' },
+        }),
+      ),
+    );
+    renderNote();
+
+    expect(await screen.findByTestId('portfolio-report-comparison')).toHaveTextContent(
+      'net_worth: +100',
+    );
+    expect(screen.getByTestId('portfolio-report-comparison')).toHaveTextContent(
+      'Compared with 28-Nov-2026',
+    );
   });
 
   it('renders nothing when there is no report yet', async () => {
