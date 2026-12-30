@@ -447,6 +447,8 @@ export const HoldingsTab: React.FC<HoldingsTabProps> = ({
 
           <HoldingsMobileList
             isLoading={holdingsRes.isLoading}
+            isError={holdingsRes.isError}
+            onRetry={() => void holdingsRes.refetch()}
             sortedCount={sortedHoldings.length}
             pagedHoldings={pagedHoldings}
             holdingsSortCol={holdingsSortCol}
@@ -466,6 +468,8 @@ export const HoldingsTab: React.FC<HoldingsTabProps> = ({
 
           <HoldingsDesktopTable
             isLoading={holdingsRes.isLoading}
+            isError={holdingsRes.isError}
+            onRetry={() => void holdingsRes.refetch()}
             sortedCount={sortedHoldings.length}
             pagedHoldings={pagedHoldings}
             safeHoldingsOffset={safeHoldingsOffset}

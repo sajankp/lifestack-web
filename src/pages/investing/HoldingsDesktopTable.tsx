@@ -17,6 +17,8 @@ import { HOLDINGS_PAGE_SIZE } from './holdingsUtils';
 
 interface HoldingsDesktopTableProps {
   isLoading: boolean;
+  isError: boolean;
+  onRetry: () => void;
   sortedCount: number;
   pagedHoldings: Holding[];
   safeHoldingsOffset: number;
@@ -52,6 +54,8 @@ const SORT_COLUMNS: Array<{ col: string; label: string }> = [
 
 export const HoldingsDesktopTable: React.FC<HoldingsDesktopTableProps> = ({
   isLoading,
+  isError,
+  onRetry,
   sortedCount,
   pagedHoldings,
   safeHoldingsOffset,
@@ -151,6 +155,15 @@ export const HoldingsDesktopTable: React.FC<HoldingsDesktopTableProps> = ({
               </td>
             </tr>
           ))
+        ) : isError ? (
+          <tr>
+            <td className="px-4 py-6 text-center text-sm text-rose-300" colSpan={13}>
+              <p>Could not load holdings. Your data has not been changed.</p>
+              <button type="button" className="mt-2 underline" onClick={onRetry}>
+                Retry
+              </button>
+            </td>
+          </tr>
         ) : sortedCount === 0 ? (
           <tr>
             <td className="px-4 py-6" colSpan={13}>

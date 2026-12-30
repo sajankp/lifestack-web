@@ -57,6 +57,25 @@ describe('InvestingPage', () => {
     expect(screen.queryByTestId('investing-tab-analytics')).not.toBeInTheDocument();
   });
 
+  it('shows a retry state instead of an empty-account prompt when holdings fail to load', async () => {
+    let requests = 0;
+    server.use(
+      http.get('*/v1/investing/holdings', () => {
+        requests += 1;
+        return requests === 1
+          ? HttpResponse.json({ detail: 'temporary failure' }, { status: 500 })
+          : HttpResponse.json({ items: [], total: 0, limit: 200, offset: 0 });
+      }),
+    );
+    renderAtPath(<InvestingPage />, '/investing/holdings');
+
+    expect((await screen.findAllByText(/could not load holdings/i)).length).toBeGreaterThan(0);
+    expect(screen.queryByRole('link', { name: /place your first order/i })).not.toBeInTheDocument();
+    fireEvent.click(screen.getAllByRole('button', { name: /retry/i })[0]);
+    expect((await screen.findAllByText('No holdings yet.')).length).toBeGreaterThan(0);
+    expect(requests).toBe(2);
+  });
+
   it('sends the old Analytics path to Performance', async () => {
     renderAtPath(<InvestingPage />, '/investing/analytics');
 
