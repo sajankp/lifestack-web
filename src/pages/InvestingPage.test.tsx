@@ -119,6 +119,8 @@ describe('InvestingPage', () => {
     renderAtPath(<InvestingPage />, '/investing/holdings');
 
     const strip = await screen.findByTestId('investing-header-strip');
+    expect(strip).toHaveClass('investing-header-mobile-compact');
+    expect(screen.getByTestId('investing-mobile-tabs')).toHaveClass('sticky');
     expect(within(strip).getByTestId('investing-portfolio-value')).toBeInTheDocument();
     expect(within(strip).getByTestId('investing-total-gain-loss')).toBeInTheDocument();
     expect(within(strip).getByTestId('investing-cash-total')).toBeInTheDocument();

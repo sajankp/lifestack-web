@@ -24,12 +24,15 @@ interface InvestingHeaderStripProps {
   decimalPlaces: number;
 }
 
-const Tile: React.FC<{ label: string; testId?: string; children: React.ReactNode }> = ({
-  label,
-  testId,
-  children,
-}) => (
-  <div className="min-w-0 rounded-xl border border-slate-700/50 bg-slate-800/50 px-4 py-3">
+const Tile: React.FC<{
+  label: string;
+  testId?: string;
+  className?: string;
+  children: React.ReactNode;
+}> = ({ label, testId, className = '', children }) => (
+  <div
+    className={`min-w-0 rounded-xl border border-slate-700/50 bg-slate-800/50 px-4 py-3 ${className}`}
+  >
     <p className="text-xs text-slate-400">{label}</p>
     <div data-testid={testId} className="mt-1 break-words text-lg font-bold text-white sm:text-xl">
       {children}
@@ -83,13 +86,20 @@ export const InvestingHeaderStrip: React.FC<InvestingHeaderStripProps> = ({
     valuationNote(performance?.valuation_status, performance?.snapshot_date) != null;
 
   return (
-    <section className="mb-6 space-y-3" data-testid="investing-header-strip">
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
-        <Tile label="Value" testId="investing-portfolio-value">
+    <section
+      className="investing-header-mobile-compact mb-3 space-y-2 sm:mb-6 sm:space-y-3"
+      data-testid="investing-header-strip"
+    >
+      <div className="grid grid-cols-2 gap-2 sm:grid-cols-2 sm:gap-3 xl:grid-cols-4">
+        <Tile
+          label="Value"
+          testId="investing-portfolio-value"
+          className="px-3 py-2 sm:px-4 sm:py-3"
+        >
           {valueText}
         </Tile>
 
-        <Tile label={`Change ${words}`}>
+        <Tile label={`Change ${words}`} className="px-2 py-2 sm:px-4 sm:py-3">
           <div className="flex flex-wrap items-center gap-2">
             <div
               role="group"
@@ -141,7 +151,11 @@ export const InvestingHeaderStrip: React.FC<InvestingHeaderStripProps> = ({
           ) : null}
         </Tile>
 
-        <Tile label="Gain since bought" testId="investing-total-gain-loss">
+        <Tile
+          label="Gain since bought"
+          testId="investing-total-gain-loss"
+          className="hidden sm:block"
+        >
           {performance
             ? formatPerformanceMetric(
                 performance.total_gain_loss,
@@ -154,7 +168,7 @@ export const InvestingHeaderStrip: React.FC<InvestingHeaderStripProps> = ({
             : 'N/A'}
         </Tile>
 
-        <Tile label="Cash to invest" testId="investing-cash-total">
+        <Tile label="Cash to invest" testId="investing-cash-total" className="hidden sm:block">
           {performance?.cash_total != null
             ? money(performance.cash_total, performance.currency)
             : 'N/A'}
