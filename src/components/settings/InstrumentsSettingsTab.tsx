@@ -1,13 +1,12 @@
 import React, { useMemo, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { CheckCircle2, Edit2, Layers, Plus, Search, Trash2 } from 'lucide-react';
+import { Edit2, Plus, Search } from 'lucide-react';
 import { useSearchParams } from 'react-router';
 import { useActiveWorkspace } from '../../hooks/useActiveWorkspace';
 import { queryKeys } from '../../lib/queryKeys';
 import {
   investingService,
   type Instrument,
-  type InstrumentConstituentUpsert,
   type InstrumentCreate,
   type InstrumentType,
   type InstrumentUpdate,
@@ -59,23 +58,11 @@ export const InstrumentsSettingsTab: React.FC = () => {
   const [editingInstrumentLockIn, setEditingInstrumentLockIn] = useState('');
   const [editInstrumentError, setEditInstrumentError] = useState<string | null>(null);
 
-  const [constituentsInstrument, setConstituentsInstrument] = useState<Instrument | null>(null);
-  const [constituentsAsOf, setConstituentsAsOf] = useState(new Date().toISOString().slice(0, 10));
-  const [constituentsSource, setConstituentsSource] = useState('Quarterly Factsheet');
-  const [constituentRows, setConstituentRows] = useState<
-    Array<{ company_name: string; company_ticker: string; company_isin: string; weight: string }>
-  >([{ company_name: '', company_ticker: '', company_isin: '', weight: '' }]);
-  const [constituentPasteText, setConstituentPasteText] = useState('');
-  const [constituentsError, setConstituentsError] = useState<string | null>(null);
-  const [constituentsSuccess, setConstituentsSuccess] = useState(false);
-
   React.useEffect(() => {
     setIsAddInstrumentOpen(false);
     setEditingInstrument(null);
-    setConstituentsInstrument(null);
     setCreateInstrumentError(null);
     setEditInstrumentError(null);
-    setConstituentsError(null);
   }, [activeWorkspaceId]);
 
   const { data: instruments = [], isLoading: isInstrumentsLoading } = useQuery({
@@ -124,31 +111,6 @@ export const InstrumentsSettingsTab: React.FC = () => {
     },
   });
 
-  const upsertConstituentsMutation = useMutation({
-    mutationFn: ({ id, data }: { id: string; data: InstrumentConstituentUpsert }) =>
-      investingService.upsertInstrumentConstituents(id, data),
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: queryKeys.investing.all });
-      setConstituentsSuccess(true);
-      setTimeout(() => {
-        setConstituentsInstrument(null);
-        setConstituentsSuccess(false);
-        setConstituentRows([
-          { company_name: '', company_ticker: '', company_isin: '', weight: '' },
-        ]);
-        setConstituentPasteText('');
-        setConstituentsError(null);
-      }, 800);
-    },
-    onError: (err: unknown) => {
-      const msg =
-        (err as { response?: { data?: { detail?: string } } })?.response?.data?.detail ??
-        (err as Error)?.message ??
-        'Failed to save constituents';
-      setConstituentsError(msg);
-    },
-  });
-
   const filteredInstruments = useMemo(() => {
     return instruments.filter((inst) => {
       if (instrumentTypeFilter !== 'all' && inst.instrument_type !== instrumentTypeFilter) {
@@ -182,71 +144,6 @@ export const InstrumentsSettingsTab: React.FC = () => {
     setEditingInstrumentLockIn(inst.lock_in_months != null ? String(inst.lock_in_months) : '');
     setEditInstrumentError(null);
   };
-
-  const handleOpenConstituents = (inst: Instrument) => {
-    setConstituentsInstrument(inst);
-    setConstituentsAsOf(new Date().toISOString().slice(0, 10));
-    setConstituentsSource('Quarterly Factsheet');
-    setConstituentRows([{ company_name: '', company_ticker: '', company_isin: '', weight: '' }]);
-    setConstituentPasteText('');
-    setConstituentsError(null);
-    setConstituentsSuccess(false);
-  };
-
-  const handleParseConstituentPaste = () => {
-    if (!constituentPasteText.trim()) return;
-    const lines = constituentPasteText
-      .split('\n')
-      .map((l) => l.trim())
-      .filter(Boolean);
-    const parsed = lines
-      .map((line) => {
-        const parts = line.includes('\t') ? line.split('\t') : line.split(',');
-        const trimmed = parts.map((p) => p.trim());
-        const name = trimmed[0] || '';
-        let ticker = '';
-        let isin = '';
-        let weightStr = '';
-        if (trimmed.length === 2) {
-          weightStr = trimmed[1];
-        } else if (trimmed.length === 3) {
-          ticker = trimmed[1];
-          weightStr = trimmed[2];
-        } else if (trimmed.length >= 4) {
-          ticker = trimmed[1];
-          isin = trimmed[2];
-          weightStr = trimmed[3];
-        }
-        return {
-          company_name: name,
-          company_ticker: ticker,
-          company_isin: isin,
-          weight: weightStr,
-        };
-      })
-      .filter((r) => r.company_name);
-
-    if (parsed.length > 0) {
-      setConstituentRows(parsed);
-      setConstituentPasteText('');
-    }
-  };
-
-  const totalConstituentWeightPct = useMemo(() => {
-    let sum = 0;
-    for (const row of constituentRows) {
-      const cleanWeight = row.weight.replace('%', '').trim();
-      const val = parseFloat(cleanWeight);
-      if (!isNaN(val)) {
-        if (val <= 1.0 && cleanWeight.includes('.')) {
-          sum += val * 100;
-        } else {
-          sum += val;
-        }
-      }
-    }
-    return sum;
-  }, [constituentRows]);
 
   return (
     <>
@@ -389,17 +286,12 @@ export const InstrumentsSettingsTab: React.FC = () => {
                     <div className="inline-flex items-center gap-2">
                       {(inst.instrument_type === 'etf' ||
                         inst.instrument_type === 'mutual_fund') && (
-                        <Button
-                          type="button"
-                          variant="secondary"
-                          size="sm"
-                          data-testid={`master-instrument-constituents-${inst.public_id}`}
-                          onClick={() => handleOpenConstituents(inst)}
-                          className="text-xs h-7 px-2 flex items-center gap-1 text-slate-300 hover:text-white"
+                        <span
+                          className="px-2 text-[11px] font-medium text-slate-500"
+                          title="Manage constituent snapshots with MCP"
                         >
-                          <Layers className="h-3.5 w-3.5" />
-                          Constituents
-                        </Button>
+                          MCP constituents
+                        </span>
                       )}
                       <Button
                         type="button"
@@ -428,8 +320,7 @@ export const InstrumentsSettingsTab: React.FC = () => {
                           <span className="font-medium text-slate-300">
                             &ldquo;{instrumentSearch}&rdquo;
                           </span>
-                          . If this company is inside a fund or ETF, open that fund&apos;s
-                          Constituents modal.
+                          . Fund constituent snapshots are managed with MCP.
                         </p>
                         <button
                           type="button"
@@ -691,231 +582,6 @@ export const InstrumentsSettingsTab: React.FC = () => {
               }}
             >
               {updateInstrumentMutation.isPending ? 'Saving...' : 'Save Changes'}
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
-
-      <Dialog
-        open={Boolean(constituentsInstrument)}
-        onOpenChange={(open) => {
-          if (!open) {
-            setConstituentsInstrument(null);
-            setConstituentsError(null);
-            setConstituentsSuccess(false);
-          }
-        }}
-      >
-        <DialogContent className="max-w-2xl max-h-[85vh] overflow-y-auto">
-          <DialogHeader>
-            <DialogTitle>Constituent Breakdown — {constituentsInstrument?.symbol}</DialogTitle>
-            <DialogDescription>
-              Configure underlying holding constituents and weights for portfolio lookthrough and
-              exposure analytics.
-            </DialogDescription>
-          </DialogHeader>
-
-          <div className="space-y-4 py-2">
-            <div className="grid grid-cols-2 gap-3">
-              <div>
-                <Label className="text-xs text-slate-300">As of Date (YYYY-MM-DD)*</Label>
-                <Input
-                  type="date"
-                  data-testid="master-constituents-as-of"
-                  value={constituentsAsOf}
-                  onChange={(e) => setConstituentsAsOf(e.target.value)}
-                />
-              </div>
-              <div>
-                <Label className="text-xs text-slate-300">Source (e.g. Quarterly Factsheet)*</Label>
-                <Input
-                  data-testid="master-constituents-source"
-                  value={constituentsSource}
-                  onChange={(e) => setConstituentsSource(e.target.value)}
-                  placeholder="e.g. Quarterly Factsheet, 13F"
-                />
-              </div>
-            </div>
-
-            <div className="rounded-lg border border-slate-800 bg-slate-950/60 p-3 space-y-2">
-              <div className="flex items-center justify-between">
-                <span className="text-xs font-semibold text-slate-300">Quick Bulk Paste</span>
-                <span className="text-[11px] text-slate-500">
-                  Format: Name, Ticker, ISIN, Weight%
-                </span>
-              </div>
-              <textarea
-                data-testid="master-constituents-paste"
-                value={constituentPasteText}
-                onChange={(e) => setConstituentPasteText(e.target.value)}
-                placeholder="Apple Inc, AAPL, US0378331005, 0.075&#10;Microsoft Corp, MSFT, US5949181045, 0.065"
-                rows={2}
-                className="w-full rounded-md border border-slate-700 bg-slate-900 px-3 py-1.5 text-xs text-slate-200 focus:outline-none focus:ring-1 focus:ring-cyan-500"
-              />
-              <Button
-                type="button"
-                variant="secondary"
-                size="sm"
-                data-testid="master-constituents-paste-apply"
-                onClick={handleParseConstituentPaste}
-                disabled={!constituentPasteText.trim()}
-                className="text-xs h-7"
-              >
-                Apply Paste
-              </Button>
-            </div>
-
-            <div className="space-y-2">
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-2">
-                  <span className="text-xs font-semibold text-slate-300">
-                    Constituent Holdings ({constituentRows.length})
-                  </span>
-                  <span
-                    className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${
-                      Math.abs(totalConstituentWeightPct - 100) < 0.1 ||
-                      (totalConstituentWeightPct > 90 && totalConstituentWeightPct <= 100.5)
-                        ? 'bg-emerald-950/70 text-emerald-300 border border-emerald-800/60'
-                        : 'bg-amber-950/70 text-amber-300 border border-amber-800/60'
-                    }`}
-                  >
-                    Weight Sum: {totalConstituentWeightPct.toFixed(1)}%
-                  </span>
-                </div>
-                <Button
-                  type="button"
-                  variant="secondary"
-                  size="sm"
-                  onClick={() =>
-                    setConstituentRows((prev) => [
-                      ...prev,
-                      { company_name: '', company_ticker: '', company_isin: '', weight: '' },
-                    ])
-                  }
-                  className="text-xs h-7 flex items-center gap-1"
-                >
-                  <Plus className="h-3 w-3" /> Add Row
-                </Button>
-              </div>
-
-              <div className="max-h-60 overflow-y-auto space-y-2 pr-1">
-                {constituentRows.map((row, idx) => (
-                  <div key={idx} className="flex items-center gap-2">
-                    <Input
-                      className="flex-2 text-xs h-8"
-                      placeholder="Company Name*"
-                      value={row.company_name}
-                      onChange={(e) => {
-                        const updated = [...constituentRows];
-                        updated[idx].company_name = e.target.value;
-                        setConstituentRows(updated);
-                      }}
-                    />
-                    <Input
-                      className="w-24 text-xs h-8"
-                      placeholder="Ticker"
-                      value={row.company_ticker}
-                      onChange={(e) => {
-                        const updated = [...constituentRows];
-                        updated[idx].company_ticker = e.target.value.toUpperCase();
-                        setConstituentRows(updated);
-                      }}
-                    />
-                    <Input
-                      className="w-32 text-xs h-8"
-                      placeholder="ISIN"
-                      value={row.company_isin}
-                      onChange={(e) => {
-                        const updated = [...constituentRows];
-                        updated[idx].company_isin = e.target.value.toUpperCase();
-                        setConstituentRows(updated);
-                      }}
-                    />
-                    <Input
-                      className="w-24 text-xs h-8"
-                      placeholder="Weight (0.05)"
-                      value={row.weight}
-                      onChange={(e) => {
-                        const updated = [...constituentRows];
-                        updated[idx].weight = e.target.value;
-                        setConstituentRows(updated);
-                      }}
-                    />
-                    {constituentRows.length > 1 && (
-                      <button
-                        type="button"
-                        onClick={() =>
-                          setConstituentRows((prev) => prev.filter((_, i) => i !== idx))
-                        }
-                        className="text-slate-500 hover:text-rose-400 p-1"
-                        aria-label="Remove row"
-                      >
-                        <Trash2 className="h-3.5 w-3.5" />
-                      </button>
-                    )}
-                  </div>
-                ))}
-              </div>
-            </div>
-
-            {constituentsError && (
-              <p className="text-xs text-rose-400" data-testid="master-constituents-error">
-                {constituentsError}
-              </p>
-            )}
-            {constituentsSuccess && (
-              <p className="text-xs text-emerald-400 flex items-center gap-1">
-                <CheckCircle2 className="h-3.5 w-3.5" /> Constituent breakdown saved successfully!
-              </p>
-            )}
-          </div>
-
-          <DialogFooter>
-            <Button
-              type="button"
-              variant="secondary"
-              onClick={() => setConstituentsInstrument(null)}
-            >
-              Cancel
-            </Button>
-            <Button
-              type="button"
-              data-testid="master-constituents-save"
-              disabled={
-                upsertConstituentsMutation.isPending ||
-                !constituentsInstrument ||
-                !constituentsAsOf ||
-                constituentRows.filter((r) => r.company_name.trim()).length === 0
-              }
-              onClick={() => {
-                if (!constituentsInstrument) return;
-                const validRows = constituentRows
-                  .filter((r) => r.company_name.trim())
-                  .map((r) => {
-                    const cleanW = r.weight.replace('%', '').trim();
-                    let num = parseFloat(cleanW);
-                    if (isNaN(num)) num = 0;
-                    if (num > 1.0) num = num / 100;
-                    return {
-                      company_name: r.company_name.trim(),
-                      company_ticker: r.company_ticker.trim() || undefined,
-                      company_isin: r.company_isin.trim() || undefined,
-                      weight: num.toFixed(4),
-                    };
-                  });
-
-                upsertConstituentsMutation.mutate({
-                  id: constituentsInstrument.public_id,
-                  data: {
-                    as_of_date: constituentsAsOf,
-                    source: constituentsSource.trim() || 'Quarterly Factsheet',
-                    fetched_at: new Date().toISOString(),
-                    constituents: validRows,
-                  },
-                });
-              }}
-            >
-              {upsertConstituentsMutation.isPending ? 'Saving...' : 'Save Breakdown'}
             </Button>
           </DialogFooter>
         </DialogContent>

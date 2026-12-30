@@ -123,6 +123,31 @@ export const HoldingsMobileList: React.FC<HoldingsMobileListProps> = ({
                     <CurrencyBadge code={h.currency} />
                     <span className="text-[11px] text-slate-500">{h.account_name}</span>
                   </div>
+                  {((h.theme_tags ?? []).length > 0 || h.halal_verdict) && (
+                    <div className="mt-2 flex flex-wrap items-center gap-1">
+                      {h.halal_verdict && (
+                        <span
+                          className={`rounded border px-2 py-0.5 text-[10px] font-medium capitalize ${
+                            h.halal_verdict === 'halal' || h.halal_verdict === 'permissible'
+                              ? 'border-green-500/50 bg-green-500/10 text-green-400'
+                              : h.halal_verdict === 'non_halal'
+                                ? 'border-rose-500/50 bg-rose-500/10 text-rose-400'
+                                : 'border-slate-600/50 bg-slate-900/50 text-slate-400'
+                          }`}
+                        >
+                          {h.halal_verdict.replace('_', ' ')}
+                        </span>
+                      )}
+                      {(h.theme_tags ?? []).map((tag) => (
+                        <span
+                          key={tag}
+                          className="rounded border border-slate-600/50 bg-slate-800 px-2 py-0.5 text-[10px] text-slate-300"
+                        >
+                          {tag}
+                        </span>
+                      ))}
+                    </div>
+                  )}
                 </div>
                 <div className="shrink-0 text-right">
                   <p className="font-semibold text-white">

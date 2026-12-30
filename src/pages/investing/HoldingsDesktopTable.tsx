@@ -1,10 +1,9 @@
 import React from 'react';
 import { Link } from 'react-router';
-import { ArrowDownUp, Check, Edit2, Info, Plus, Trash2, X } from 'lucide-react';
+import { ArrowDownUp, Edit2, Info, Plus, Trash2 } from 'lucide-react';
 import { CurrencyBadge } from '../../components/finance/Badges';
 import { Pagination } from '../../components/Pagination';
 import { SkeletonLine } from '../../components/ui/FeedbackStates';
-import { FormattedNumberInput } from '../../components/ui/formatted-number-input';
 import type { Holding, Instrument, InvestingSummary } from '../../types/investing';
 import {
   formatCurrency,
@@ -30,13 +29,6 @@ interface HoldingsDesktopTableProps {
   currencyDisplayPreference: 'symbol' | 'code';
   displayLocale: string;
   decimalPlaces: number;
-  editingPriceHoldingId: string | null;
-  editPriceValue: string;
-  onEditPriceValueChange: (val: string) => void;
-  onStartEditPrice: (holding: Holding) => void;
-  onSavePrice: (holding: Holding) => void;
-  onCancelEditPrice: () => void;
-  isSubmitPricePending: boolean;
   isDeletePending: boolean;
   totalBookCost: { amount: number; currency: string } | null;
   totalCurrentValue: { amount: number; currency: string } | null;
@@ -72,13 +64,6 @@ export const HoldingsDesktopTable: React.FC<HoldingsDesktopTableProps> = ({
   currencyDisplayPreference,
   displayLocale,
   decimalPlaces,
-  editingPriceHoldingId,
-  editPriceValue,
-  onEditPriceValueChange,
-  onStartEditPrice,
-  onSavePrice,
-  onCancelEditPrice,
-  isSubmitPricePending,
   isDeletePending,
   totalBookCost,
   totalCurrentValue,
@@ -87,7 +72,22 @@ export const HoldingsDesktopTable: React.FC<HoldingsDesktopTableProps> = ({
   onRequestDelete,
 }) => (
   <div className="hidden overflow-x-auto rounded-2xl border border-slate-700/50 bg-slate-800/30 lg:block">
-    <table className="w-full text-left text-sm text-slate-300 min-w-[1000px]">
+    <table className="w-full min-w-[1365px] table-fixed text-left text-sm text-slate-300">
+      <colgroup>
+        <col className="w-[180px]" />
+        <col className="w-[85px]" />
+        <col className="w-[110px]" />
+        <col className="w-[75px]" />
+        <col className="w-[100px]" />
+        <col className="w-[100px]" />
+        <col className="w-[115px]" />
+        <col className="w-[100px]" />
+        <col className="w-[125px]" />
+        <col className="w-[110px]" />
+        <col className="w-[65px]" />
+        <col className="w-[100px]" />
+        <col className="w-[100px]" />
+      </colgroup>
       <thead className="border-b border-slate-700/50 bg-slate-800/50 text-xs uppercase text-slate-400">
         <tr>
           {SORT_COLUMNS.map((c) => (
@@ -188,9 +188,11 @@ export const HoldingsDesktopTable: React.FC<HoldingsDesktopTableProps> = ({
                   className="px-4 py-3 font-medium text-white"
                 >
                   {isMF ? (
-                    <span className="inline-flex items-center gap-1.5">
-                      <span>{displayName}</span>
-                      <span className="group relative inline-flex">
+                    <span className="flex min-w-0 items-center gap-1.5">
+                      <span className="block min-w-0 max-w-[145px] truncate" title={displayName}>
+                        {displayName}
+                      </span>
+                      <span className="group relative inline-flex shrink-0">
                         <Info className="h-3.5 w-3.5 text-slate-500 hover:text-slate-300 cursor-default" />
                         <span className="pointer-events-none absolute bottom-full left-1/2 z-20 mb-1.5 hidden w-max max-w-[200px] -translate-x-1/2 rounded border border-slate-700 bg-slate-950 px-2 py-1 text-xs font-normal text-slate-300 shadow-xl group-hover:block">
                           {h.symbol}
@@ -256,53 +258,12 @@ export const HoldingsDesktopTable: React.FC<HoldingsDesktopTableProps> = ({
                   </div>
                 </td>
                 <td className="px-4 py-3">
-                  {editingPriceHoldingId === h.public_id ? (
-                    <div className="flex items-center gap-1.5">
-                      <FormattedNumberInput
-                        data-testid={`investing-price-input-${h.public_id}`}
-                        step="0.01"
-                        className="w-20 rounded border border-slate-600 bg-slate-900 px-1.5 py-0.5 text-xs text-white"
-                        value={editPriceValue}
-                        onChange={(e) => onEditPriceValueChange(e.target.value)}
-                        autoFocus
-                      />
-                      <button
-                        aria-label="Save price"
-                        data-testid={`investing-save-price-${h.public_id}`}
-                        onClick={() => onSavePrice(h)}
-                        disabled={isSubmitPricePending}
-                        className="text-green-400 hover:text-green-300 disabled:opacity-50"
-                      >
-                        <Check className="h-4 w-4" />
-                      </button>
-                      <button
-                        aria-label="Cancel price edit"
-                        onClick={onCancelEditPrice}
-                        className="text-red-400 hover:text-red-300"
-                      >
-                        <X className="h-4 w-4" />
-                      </button>
-                    </div>
-                  ) : (
-                    <div className="flex items-center gap-1.5 group">
-                      <span>
-                        {formatCurrency(
-                          h.current_price ?? h.avg_cost,
-                          h.currency,
-                          currencyDisplayPreference,
-                          displayLocale,
-                          decimalPlaces,
-                        )}
-                      </span>
-                      <button
-                        data-testid={`investing-edit-price-${h.public_id}`}
-                        onClick={() => onStartEditPrice(h)}
-                        className="text-slate-500 hover:text-slate-300 opacity-0 group-hover:opacity-100 transition-opacity"
-                        title="Override current price"
-                      >
-                        <Edit2 className="h-3.5 w-3.5" />
-                      </button>
-                    </div>
+                  {formatCurrency(
+                    h.current_price ?? h.avg_cost,
+                    h.currency,
+                    currencyDisplayPreference,
+                    displayLocale,
+                    decimalPlaces,
                   )}
                 </td>
                 <td className="px-4 py-3">

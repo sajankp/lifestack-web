@@ -1,11 +1,10 @@
 import React, { useMemo, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { RefreshCw } from 'lucide-react';
 import { financeService } from '../../services/finance';
 import { useInvalidatingMutation } from '../../hooks/useInvalidatingMutation';
 import { investingService } from '../../services/investing';
 import type { InvestingOrder } from '../../services/investing';
-import { toNumber } from '../../utils/numberFormat';
+import { formatCurrency, toNumber } from '../../utils/numberFormat';
 import { useDisplayProfile } from '../../hooks/useDisplayProfile';
 import { CompactFilterBar, CompactFilterField } from '../../components/filters/CompactFilterBar';
 import { mutationInvalidations, queryKeys } from '../../lib/queryKeys';
@@ -23,12 +22,7 @@ import {
 } from '../../components/ui/dialog';
 import type { Holding, InstrumentType } from '../../types/investing';
 import { type IdentifierFieldsValue } from './IdentifierFields';
-import {
-  deriveBookValue,
-  formatLocalDateInput,
-  instrumentTypeOptions,
-  type SortDir,
-} from './format';
+import { deriveBookValue, instrumentTypeOptions, type SortDir } from './format';
 import { AccountBreakdownGrid } from './AccountBreakdownGrid';
 import { EditHoldingModal, type EditHoldingFormState } from './EditHoldingModal';
 import { HoldingsDesktopTable } from './HoldingsDesktopTable';
@@ -89,8 +83,6 @@ export const HoldingsTab: React.FC<HoldingsTabProps> = ({
   const [identitySaveError, setIdentitySaveError] = useState<string | null>(null);
   const [isSavingIdentity, setIsSavingIdentity] = useState(false);
   const [pendingDeleteHolding, setPendingDeleteHolding] = useState<Holding | null>(null);
-  const [editingPriceHoldingId, setEditingPriceHoldingId] = useState<string | null>(null);
-  const [editPriceValue, setEditPriceValue] = useState<string>('');
   const [tradeHistoryHolding, setTradeHistoryHolding] = useState<Holding | null>(null);
 
   const holdingsRes = useQuery({
@@ -112,7 +104,11 @@ export const HoldingsTab: React.FC<HoldingsTabProps> = ({
     queryFn: () => financeService.getCurrencies(),
   });
   const currencyDropdownOptions = useMemo(
-    () => (currenciesRes.data ?? []).map((currency) => ({ value: currency.code, label: currency.code })),
+    () =>
+      (currenciesRes.data ?? []).map((currency) => ({
+        value: currency.code,
+        label: currency.code,
+      })),
     [currenciesRes.data],
   );
 
@@ -208,35 +204,6 @@ export const HoldingsTab: React.FC<HoldingsTabProps> = ({
       onSuccess: () => setPendingDeleteHolding(null),
     },
   );
-
-  const refreshPricesMutation = useInvalidatingMutation(
-    () => investingService.refreshPrices(),
-    refreshKeys,
-    { successMessage: 'Prices refreshed' },
-  );
-
-  const submitPricesMutation = useInvalidatingMutation(
-    (payload: {
-      price_date: string;
-      prices: Array<{ holding_public_id: string; unit_price: number }>;
-    }) => investingService.submitPrices(payload),
-    refreshKeys,
-    { successMessage: 'Prices submitted', onSuccess: () => setEditingPriceHoldingId(null) },
-  );
-
-  const handleStartEditPrice = (h: Holding) => {
-    setEditingPriceHoldingId(h.public_id);
-    setEditPriceValue(toNumber(h.current_price ?? h.avg_cost).toString());
-  };
-
-  const handleSavePrice = (h: Holding) => {
-    const priceNum = Number(editPriceValue);
-    if (!Number.isFinite(priceNum) || priceNum <= 0) return;
-    submitPricesMutation.mutate({
-      price_date: formatLocalDateInput(new Date()),
-      prices: [{ holding_public_id: h.public_id, unit_price: priceNum }],
-    });
-  };
 
   const holdings = useMemo(() => holdingsRes.data?.items ?? [], [holdingsRes.data]);
   const instrumentBySymbol = useMemo(
@@ -381,21 +348,42 @@ export const HoldingsTab: React.FC<HoldingsTabProps> = ({
             data-testid="investing-holdings-heading"
             className="mb-2 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between"
           >
-            <h3 className="font-semibold text-white text-base">Active Holdings</h3>
-            <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row">
-              <button
-                data-testid="investing-refresh-prices-btn"
-                type="button"
-                disabled={refreshPricesMutation.isPending}
-                onClick={() => refreshPricesMutation.mutate()}
-                className="flex w-full items-center justify-center gap-1.5 rounded-lg bg-slate-700/80 px-3 py-2 text-xs font-semibold text-slate-100 transition-colors hover:bg-slate-600 disabled:cursor-not-allowed disabled:opacity-60 sm:w-auto"
-              >
-                <RefreshCw
-                  className={`h-3.5 w-3.5 ${refreshPricesMutation.isPending ? 'animate-spin' : ''}`}
-                />
-                {refreshPricesMutation.isPending ? 'Syncing close...' : 'Sync Latest Close'}
-              </button>
+            <div>
+              <div className="flex items-center gap-2">
+                <h3 className="font-semibold text-white text-base">Active Holdings</h3>
+                <span className="rounded-full border border-slate-700 bg-slate-800/80 px-2 py-0.5 text-xs text-slate-300">
+                  {sortedHoldings.length} {sortedHoldings.length === 1 ? 'position' : 'positions'}
+                </span>
+              </div>
+              <p className="mt-1 text-xs text-slate-400">
+                Prices and constituent updates are managed through MCP.
+              </p>
             </div>
+          </div>
+
+          <div className="grid gap-3 sm:grid-cols-2">
+            {[
+              { label: 'Invested', value: totalBookCost },
+              { label: 'Current value', value: totalCurrentValue },
+            ].map(({ label, value }) => (
+              <div
+                key={label}
+                className="rounded-xl border border-slate-700/60 bg-gradient-to-br from-slate-800/80 to-slate-900/70 px-4 py-3"
+              >
+                <p className="text-xs font-medium text-slate-400">{label}</p>
+                <p className="mt-1 truncate text-base font-semibold tabular-nums text-slate-100">
+                  {value
+                    ? formatCurrency(
+                        value.amount,
+                        value.currency,
+                        currencyDisplayPreference,
+                        displayLocale,
+                        decimalPlaces,
+                      )
+                    : '—'}
+                </p>
+              </div>
+            ))}
           </div>
 
           <CompactFilterBar
@@ -493,13 +481,6 @@ export const HoldingsTab: React.FC<HoldingsTabProps> = ({
             currencyDisplayPreference={currencyDisplayPreference}
             displayLocale={displayLocale}
             decimalPlaces={decimalPlaces}
-            editingPriceHoldingId={editingPriceHoldingId}
-            editPriceValue={editPriceValue}
-            onEditPriceValueChange={setEditPriceValue}
-            onStartEditPrice={handleStartEditPrice}
-            onSavePrice={handleSavePrice}
-            onCancelEditPrice={() => setEditingPriceHoldingId(null)}
-            isSubmitPricePending={submitPricesMutation.isPending}
             isDeletePending={deleteHoldingMutation.isPending}
             totalBookCost={totalBookCost}
             totalCurrentValue={totalCurrentValue}
@@ -582,7 +563,9 @@ export const HoldingsTab: React.FC<HoldingsTabProps> = ({
               type="button"
               variant="secondary"
               className="text-rose-300 hover:text-rose-200"
-              onClick={() => pendingDeleteHolding && deleteHoldingMutation.mutate(pendingDeleteHolding.public_id)}
+              onClick={() =>
+                pendingDeleteHolding && deleteHoldingMutation.mutate(pendingDeleteHolding.public_id)
+              }
               disabled={deleteHoldingMutation.isPending}
             >
               {deleteHoldingMutation.isPending ? 'Deleting…' : 'Delete'}
