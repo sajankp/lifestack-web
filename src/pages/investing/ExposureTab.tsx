@@ -43,9 +43,8 @@ export const ExposureTab: React.FC<ExposureTabProps> = ({ currencyDisplayPrefere
   });
   const exposure = exposureRes.data;
   const exposureLoading = exposureRes.isLoading;
-  const valuationIncomplete = (exposure?.warnings ?? []).some((warning) =>
-    /no market price|fx rate .* is required|excluded .* no fx rate/i.test(warning),
-  );
+  const valuationIncomplete =
+    exposure?.valuation_status === 'partial' || exposure?.valuation_status === 'unavailable';
 
   const overlapRes = useQuery({
     queryKey: queryKeys.investing.overlap(analyticsAsOf),

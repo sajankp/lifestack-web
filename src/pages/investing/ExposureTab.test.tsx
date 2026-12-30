@@ -183,7 +183,12 @@ describe('ExposureTab', () => {
 
   it('labels exposure coverage as incomplete when holdings lack price or FX data', async () => {
     serve({
-      exposureBody: exposure({ warnings: ['No market price for ACME on or before 2026-12-31'] }),
+      exposureBody: exposure({
+        valuation_status: 'partial',
+        eligible_holding_count: 2,
+        valued_holding_count: 1,
+        warnings: ['No market price for ACME on or before 2026-12-31'],
+      }),
     });
     renderTab();
 
