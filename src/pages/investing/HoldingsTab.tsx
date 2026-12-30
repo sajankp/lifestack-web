@@ -87,7 +87,7 @@ export const HoldingsTab: React.FC<HoldingsTabProps> = ({
 
   const holdingsRes = useQuery({
     queryKey: queryKeys.investing.holdings(),
-    queryFn: () => investingService.getHoldings(200, 0),
+    queryFn: () => investingService.getAllHoldings(),
   });
   const summary = useQuery({
     queryKey: queryKeys.investing.summary(),
@@ -205,7 +205,7 @@ export const HoldingsTab: React.FC<HoldingsTabProps> = ({
     },
   );
 
-  const holdings = useMemo(() => holdingsRes.data?.items ?? [], [holdingsRes.data]);
+  const holdings = useMemo(() => holdingsRes.data ?? [], [holdingsRes.data]);
   const instrumentBySymbol = useMemo(
     () => new Map(instruments.map((i) => [i.symbol, i])),
     [instruments],

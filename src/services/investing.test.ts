@@ -24,6 +24,30 @@ describe('investingService', () => {
     expect(api.delete).toHaveBeenCalledWith('/investing/holdings/h1');
   });
 
+  it('loads every holdings page instead of treating the first 200 as the full portfolio', async () => {
+    const page = (start: number, count: number, total: number) => ({
+      items: Array.from({ length: count }, (_, index) => ({
+        public_id: `h${start + index}`,
+        symbol: `S${start + index}`,
+        halal_verdict: null,
+      })),
+      total,
+      limit: 200,
+      offset: start,
+    });
+    vi.spyOn(api, 'get')
+      .mockResolvedValueOnce({ data: page(0, 200, 201) } as never)
+      .mockResolvedValueOnce({ data: page(200, 1, 201) } as never);
+
+    const result = await investingService.getAllHoldings();
+
+    expect(result).toHaveLength(201);
+    expect(result[200]?.symbol).toBe('S200');
+    expect(api.get).toHaveBeenNthCalledWith(2, '/investing/holdings', {
+      params: { limit: 200, offset: 200 },
+    });
+  });
+
   it('calls cash balance endpoints', async () => {
     vi.spyOn(api, 'get').mockResolvedValueOnce({ data: { items: [], total: 0 } } as never);
     vi.spyOn(api, 'post').mockResolvedValueOnce({ data: { public_id: 'c1' } } as never);

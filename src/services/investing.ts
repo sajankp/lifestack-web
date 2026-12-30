@@ -109,6 +109,18 @@ export const investingService = {
     return PaginatedHoldingsSchema.parse(response.data);
   },
 
+  getAllHoldings: async (): Promise<z.infer<typeof HoldingSchema>[]> => {
+    const pageSize = 200;
+    const firstPage = await investingService.getHoldings(pageSize, 0);
+    const items = [...firstPage.items];
+    for (let offset = firstPage.items.length; offset < firstPage.total; offset += pageSize) {
+      const page = await investingService.getHoldings(pageSize, offset);
+      items.push(...page.items);
+      if (page.items.length === 0) break;
+    }
+    return items;
+  },
+
   updateHolding: async (publicId: string, data: HoldingUpdate): Promise<Holding> => {
     const response = await api.patch(`/investing/holdings/${publicId}`, data);
     return HoldingSchema.parse(response.data);
