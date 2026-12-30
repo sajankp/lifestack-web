@@ -473,6 +473,14 @@ describe('SpendingPage', () => {
     });
   });
 
+  it('keeps the selected-month budget summary in one place on Money Budget', async () => {
+    renderWithQuery(<SpendingPage />, '/money/budget');
+    await screen.findByTestId('spending-budgets-month');
+
+    expect(screen.queryByText(/Month Spent/)).not.toBeInTheDocument();
+    expect(screen.getByTestId('budget-month-status')).toBeInTheDocument();
+  });
+
   it('allows selecting multi-month budget performance range on budgets tab', async () => {
     server.use(
       http.get('*/v1/spending/analytics/budget-performance', () =>
