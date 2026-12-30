@@ -509,6 +509,7 @@ export interface RecurringTransactionUpdate {
   description?: string | null;
   frequency?: RecurringFrequency | null;
   interval?: number | null;
+  anchor_date?: string;
   end_date?: string | null;
   is_active?: boolean | null;
   monthly_mode?: MonthlyMode | null;

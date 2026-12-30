@@ -3,15 +3,7 @@ import { useLocation, useNavigate, useSearchParams } from 'react-router';
 import { useQuery } from '@tanstack/react-query';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import {
-  ArrowDownCircle,
-  Plus,
-  Tag,
-  Target,
-  Clock3,
-  ChevronRight,
-  Settings2,
-} from 'lucide-react';
+import { ArrowDownCircle, Plus, Tag, Target, Clock3, ChevronRight, Settings2 } from 'lucide-react';
 import { SkeletonList } from '../components/ui/FeedbackStates';
 import { useInvalidatingMutation } from '../hooks/useInvalidatingMutation';
 import { mutationInvalidations, queryKeys } from '../lib/queryKeys';
@@ -484,6 +476,7 @@ export const SpendingPage: React.FC = () => {
         description: values.description || null,
         frequency: values.frequency as RecurringFrequency,
         interval: Number(values.interval),
+        anchor_date: values.anchor_date,
         end_date: values.end_date || null,
         monthly_mode: monthlyMode,
         by_weekday: byWeekday,
