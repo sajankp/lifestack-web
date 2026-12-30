@@ -369,6 +369,14 @@ describe('ImportsPage', () => {
     });
   });
 
+  it('does not offer retired constituent CSV imports', async () => {
+    renderWithQuery(<ImportsPage />);
+    fireEvent.click(screen.getByText('New Import'));
+
+    const moduleSelect = await screen.findByTestId('imports-module-select');
+    expect(moduleSelect.querySelector('option[value="investing-constituents"]')).toBeNull();
+  });
+
   it('requires a brokerage target account for CAMS CAS and hides the template button', async () => {
     server.use(
       http.get('*/v1/finance/accounts', () =>
