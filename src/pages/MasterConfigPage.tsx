@@ -42,6 +42,25 @@ const SETTINGS_ROUTE_TABS: Record<string, SettingsTab> = Object.fromEntries(
   Object.entries(SETTINGS_TAB_ROUTES).map(([tab, route]) => [route, tab]),
 ) as Record<string, SettingsTab>;
 
+const SETTINGS_TAB_LABELS: Record<SettingsTab, string> = {
+  preferences: 'Preferences',
+  security: 'Security & sign-in',
+  currency: 'Currency & Display',
+  accounts: 'Accounts',
+  categories: 'Categories & Groups',
+  instruments: 'Instruments & Asset Classes',
+  summaries: 'Weekly Summaries',
+  tax: 'Capital Gains Tax',
+  danger: 'Danger zone',
+};
+
+const SETTINGS_GROUPS = [
+  { label: 'Account & Security', tabs: ['preferences', 'security', 'currency'] },
+  { label: 'Finance & Investing', tabs: ['accounts', 'categories', 'instruments'] },
+  { label: 'Reports & Tax', tabs: ['summaries', 'tax'] },
+  { label: 'System', tabs: ['danger'] },
+] as const satisfies readonly { label: string; tabs: readonly SettingsTab[] }[];
+
 export const MasterConfigPage: React.FC = () => {
   const location = useLocation();
   const navigate = useNavigate();
@@ -82,6 +101,33 @@ export const MasterConfigPage: React.FC = () => {
     );
   }, [legacyTab, location.pathname, location.search, navigate, pathTab]);
 
+  const renderTabContent = (tab: SettingsTab) => {
+    switch (tab) {
+      case 'preferences':
+        return <PreferencesSettingsTab key={tab} />;
+      case 'security':
+        return <SecuritySettingsTab key={tab} />;
+      case 'currency':
+        return <CurrencySettingsTab key={tab} />;
+      case 'accounts':
+        return <AccountsSettingsTab key={tab} />;
+      case 'categories':
+        return <CategoriesSettingsTab key={tab} />;
+      case 'instruments':
+        return <InstrumentsSettingsTab key={tab} />;
+      case 'summaries':
+        return <SummariesSettingsTab key={tab} />;
+      case 'tax':
+        return <TaxProfileForm key={tab} />;
+      case 'danger':
+        return <DangerSettingsTab key={tab} />;
+    }
+  };
+
+  const handleTabSelect = (tab: SettingsTab) => {
+    navigate(`/settings/${SETTINGS_TAB_ROUTES[tab]}`);
+  };
+
   return (
     <PageShell className="space-y-6">
       <PageHero
@@ -91,75 +137,40 @@ export const MasterConfigPage: React.FC = () => {
 
       <Tabs
         value={activeSettingsTab}
-        onValueChange={(value) =>
-          navigate(`/settings/${SETTINGS_TAB_ROUTES[value as SettingsTab]}`)
-        }
+        onValueChange={(value) => handleTabSelect(value as SettingsTab)}
       >
-        <TabsList>
-          <TabsTrigger value="preferences" data-testid="settings-tab-preferences">
-            Preferences
-          </TabsTrigger>
-          <TabsTrigger value="security" data-testid="settings-tab-security">
-            Security & sign-in
-          </TabsTrigger>
-          <TabsTrigger value="currency" data-testid="settings-tab-currency">
-            Currency & Display
-          </TabsTrigger>
-          <TabsTrigger value="accounts" data-testid="settings-tab-accounts">
-            Accounts
-          </TabsTrigger>
-          <TabsTrigger value="categories" data-testid="settings-tab-categories">
-            Categories & Groups
-          </TabsTrigger>
-          <TabsTrigger value="instruments" data-testid="settings-tab-instruments">
-            Instruments & Asset Classes
-          </TabsTrigger>
-          <TabsTrigger value="summaries" data-testid="settings-tab-summaries">
-            Weekly Summaries
-          </TabsTrigger>
-          <TabsTrigger value="tax" data-testid="settings-tab-tax">
-            Capital Gains Tax
-          </TabsTrigger>
-          <TabsTrigger value="danger" data-testid="settings-tab-danger">
-            Danger zone
-          </TabsTrigger>
+        <label className="block md:hidden">
+          <span className="mb-1.5 block text-sm font-medium text-slate-300">Settings section</span>
+          <select
+            className="min-h-11 w-full rounded-xl border border-slate-700 bg-slate-950 px-3 text-base text-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-500"
+            value={activeSettingsTab}
+            onChange={(event) => handleTabSelect(event.target.value as SettingsTab)}
+          >
+            {SETTINGS_GROUPS.map((group) => (
+              <optgroup key={group.label} label={group.label}>
+                {group.tabs.map((tab) => (
+                  <option key={tab} value={tab}>
+                    {SETTINGS_TAB_LABELS[tab]}
+                  </option>
+                ))}
+              </optgroup>
+            ))}
+          </select>
+        </label>
+
+        <TabsList className="hidden md:inline-flex" aria-label="Settings sections">
+          {SETTINGS_TABS.map((tab) => (
+            <TabsTrigger key={tab} value={tab} data-testid={`settings-tab-${tab}`}>
+              {SETTINGS_TAB_LABELS[tab]}
+            </TabsTrigger>
+          ))}
         </TabsList>
 
-        <TabsContent value="preferences" className="space-y-6">
-          <PreferencesSettingsTab />
-        </TabsContent>
-
-        <TabsContent value="security" className="space-y-6">
-          <SecuritySettingsTab />
-        </TabsContent>
-
-        <TabsContent value="currency" className="space-y-6">
-          <CurrencySettingsTab />
-        </TabsContent>
-
-        <TabsContent value="accounts" className="space-y-6">
-          <AccountsSettingsTab />
-        </TabsContent>
-
-        <TabsContent value="categories" className="space-y-6">
-          <CategoriesSettingsTab />
-        </TabsContent>
-
-        <TabsContent value="instruments" className="space-y-6">
-          <InstrumentsSettingsTab />
-        </TabsContent>
-
-        <TabsContent value="summaries" className="space-y-6">
-          <SummariesSettingsTab />
-        </TabsContent>
-
-        <TabsContent value="tax" className="space-y-6">
-          <TaxProfileForm />
-        </TabsContent>
-
-        <TabsContent value="danger" className="space-y-6">
-          <DangerSettingsTab />
-        </TabsContent>
+        {SETTINGS_TABS.map((tab) => (
+          <TabsContent key={tab} value={tab} className="space-y-6">
+            {renderTabContent(tab)}
+          </TabsContent>
+        ))}
       </Tabs>
     </PageShell>
   );
