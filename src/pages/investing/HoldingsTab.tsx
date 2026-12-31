@@ -6,7 +6,8 @@ import { investingService } from '../../services/investing';
 import type { InvestingOrder } from '../../services/investing';
 import { formatCurrency, toNumber } from '../../utils/numberFormat';
 import { useDisplayProfile } from '../../hooks/useDisplayProfile';
-import { CompactFilterBar, CompactFilterField } from '../../components/filters/CompactFilterBar';
+import { Info, Search, SlidersHorizontal } from 'lucide-react';
+import { Popover, PopoverContent, PopoverTrigger } from '../../components/ui/popover';
 import { mutationInvalidations, queryKeys } from '../../lib/queryKeys';
 import { DropdownSelect } from '../../components/DropdownSelect';
 import { Button } from '../../components/ui/button';
@@ -61,6 +62,7 @@ export const HoldingsTab: React.FC<HoldingsTabProps> = ({
   const [holdingsCurrencyFilter, setHoldingsCurrencyFilter] = useState('');
   const [holdingsTypeFilter, setHoldingsTypeFilter] = useState('');
   const [holdingsSearch, setHoldingsSearch] = useState('');
+  const [showAdvancedFilters, setShowAdvancedFilters] = useState(false);
   // Keep closed/zeroed positions hidden by default (#191).
   const [hideZeroBookValue, setHideZeroBookValue] = useState(true);
   const [holdingsSortCol, setHoldingsSortCol] = useState('symbol');
@@ -340,110 +342,171 @@ export const HoldingsTab: React.FC<HoldingsTabProps> = ({
     [filteredHoldings],
   );
 
+  const costFallbackCount = filteredHoldings.filter(
+    (holding) => toNumber(holding.quantity) !== 0 && holding.price_as_of === null,
+  ).length;
+  const advancedFilterCount =
+    Number(Boolean(holdingsCurrencyFilter)) +
+    Number(Boolean(holdingsTypeFilter)) +
+    Number(!hideZeroBookValue);
+  const hasFilters = Boolean(holdingsSearch.trim() || holdingsAccountFilter || advancedFilterCount);
+  const changeFilter = <T,>(setter: (value: T) => void, value: T) => {
+    setter(value);
+    setHoldingsOffset(0);
+  };
+  const resetFilters = () => {
+    setHoldingsAccountFilter('');
+    setHoldingsCurrencyFilter('');
+    setHoldingsTypeFilter('');
+    setHoldingsSearch('');
+    setHideZeroBookValue(true);
+    setHoldingsOffset(0);
+  };
+
   return (
     <>
       <div className="space-y-6">
         <div className="space-y-3">
           <div
             data-testid="investing-holdings-heading"
-            className="mb-2 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between"
+            className="flex flex-wrap items-center justify-between gap-x-5 gap-y-2"
           >
-            <div>
-              <div className="flex items-center gap-2">
-                <h3 className="font-semibold text-white text-base">Active Holdings</h3>
-                <span className="rounded-full border border-slate-700 bg-slate-800/80 px-2 py-0.5 text-xs text-slate-300">
-                  {sortedHoldings.length} {sortedHoldings.length === 1 ? 'position' : 'positions'}
-                </span>
+            <div className="flex items-center gap-2">
+              <h3 className="text-base font-semibold text-white">Holdings</h3>
+              <span className="rounded-full bg-slate-800 px-2 py-0.5 text-xs text-slate-300">
+                {sortedHoldings.length} {sortedHoldings.length === 1 ? 'position' : 'positions'}
+              </span>
+              <Popover>
+                <PopoverTrigger asChild>
+                  <button
+                    type="button"
+                    aria-label="How holdings prices are updated"
+                    className="inline-flex size-7 items-center justify-center rounded text-slate-400 hover:text-cyan-200 focus-visible:outline focus-visible:outline-cyan-400"
+                  >
+                    <Info className="size-4" aria-hidden="true" />
+                  </button>
+                </PopoverTrigger>
+                <PopoverContent className="p-3 text-sm" aria-label="Holdings prices">
+                  Prices and fund constituents are updated through MCP. When no stored price is
+                  available, the holding is valued at book cost.
+                </PopoverContent>
+              </Popover>
+            </div>
+            <dl className="flex flex-wrap gap-x-5 gap-y-1 text-xs tabular-nums">
+              {[
+                { label: 'Invested', value: totalBookCost },
+                { label: 'Current value', value: totalCurrentValue },
+              ].map(({ label, value }) => (
+                <div key={label} className="flex flex-wrap gap-x-2">
+                  <dt className="text-slate-400">{label}</dt>
+                  <dd className="font-semibold text-slate-100">
+                    {value
+                      ? formatCurrency(
+                          value.amount,
+                          value.currency,
+                          currencyDisplayPreference,
+                          displayLocale,
+                          decimalPlaces,
+                        )
+                      : '—'}
+                  </dd>
+                </div>
+              ))}
+            </dl>
+          </div>
+          {costFallbackCount > 0 && (
+            <p className="text-xs text-amber-200" data-testid="investing-holdings-cost-fallback">
+              {costFallbackCount} {costFallbackCount === 1 ? 'position valued' : 'positions valued'}{' '}
+              at cost · no stored price
+            </p>
+          )}
+
+          <div aria-label="Holdings filters" className="space-y-2">
+            <div className="flex flex-wrap items-center gap-2">
+              <label className="relative min-w-40 flex-1 sm:max-w-80">
+                <span className="sr-only">Search holdings</span>
+                <Search
+                  className="pointer-events-none absolute left-3 top-3 size-4 text-slate-400"
+                  aria-hidden="true"
+                />
+                <input
+                  type="search"
+                  data-testid="investing-holdings-search"
+                  placeholder="Symbol or name…"
+                  value={holdingsSearch}
+                  onChange={(event) => changeFilter(setHoldingsSearch, event.target.value)}
+                  className="h-10 w-full rounded-lg border border-slate-700 bg-slate-950/50 pl-9 pr-3 text-sm text-slate-100 placeholder:text-slate-500 focus-visible:outline focus-visible:outline-cyan-400"
+                />
+              </label>
+              <div className="min-w-36 flex-1 sm:max-w-52">
+                <DropdownSelect
+                  aria-label="Account"
+                  testId="investing-holdings-account-filter"
+                  value={holdingsAccountFilter}
+                  options={accountDropdownOptions}
+                  onChange={(value) => changeFilter(setHoldingsAccountFilter, value)}
+                  placeholder="All accounts"
+                  clearLabel="All accounts"
+                />
               </div>
-              <p className="mt-1 text-xs text-slate-400">
-                Prices and constituent updates are managed through MCP.
-              </p>
+              <button
+                type="button"
+                aria-expanded={showAdvancedFilters}
+                aria-controls="holding-advanced-filters"
+                onClick={() => setShowAdvancedFilters((show) => !show)}
+                className="inline-flex h-10 shrink-0 items-center gap-2 rounded-lg border border-slate-700 px-3 text-sm text-slate-200 hover:bg-slate-800 focus-visible:outline focus-visible:outline-cyan-400"
+              >
+                <SlidersHorizontal className="size-4" aria-hidden="true" />
+                Filters{advancedFilterCount > 0 ? ` (${advancedFilterCount})` : ''}
+              </button>
+              {hasFilters && (
+                <button
+                  type="button"
+                  onClick={resetFilters}
+                  className="h-10 rounded px-2 text-sm text-slate-300 hover:text-white focus-visible:outline focus-visible:outline-cyan-400"
+                >
+                  Reset filters
+                </button>
+              )}
+            </div>
+            <div
+              id="holding-advanced-filters"
+              hidden={!showAdvancedFilters}
+              className="rounded-xl border border-slate-800 bg-slate-950/25 p-3"
+            >
+              <div className="flex flex-wrap items-end gap-3">
+                <div className="min-w-36 max-w-52 flex-1">
+                  <p className="mb-1 text-xs text-slate-400">Currency</p>
+                  <DropdownSelect
+                    aria-label="Currency"
+                    value={holdingsCurrencyFilter}
+                    options={currencyDropdownOptions}
+                    onChange={(value) => changeFilter(setHoldingsCurrencyFilter, value)}
+                    placeholder="All currencies"
+                    clearLabel="All currencies"
+                  />
+                </div>
+                <div className="min-w-36 max-w-52 flex-1">
+                  <p className="mb-1 text-xs text-slate-400">Asset type</p>
+                  <DropdownSelect
+                    aria-label="Asset type"
+                    testId="investing-holdings-type-filter"
+                    value={holdingsTypeFilter}
+                    options={instrumentTypeOptions}
+                    onChange={(value) => changeFilter(setHoldingsTypeFilter, value)}
+                    placeholder="All types"
+                    clearLabel="All types"
+                  />
+                </div>
+                <ToggleSwitch
+                  testId="investing-holdings-hide-zero-book-value"
+                  checked={hideZeroBookValue}
+                  onChange={(value) => changeFilter(setHideZeroBookValue, value)}
+                  label="Hide zero book value"
+                />
+              </div>
             </div>
           </div>
-
-          <div className="grid gap-3 sm:grid-cols-2">
-            {[
-              { label: 'Invested', value: totalBookCost },
-              { label: 'Current value', value: totalCurrentValue },
-            ].map(({ label, value }) => (
-              <div
-                key={label}
-                className="rounded-xl border border-slate-700/60 bg-gradient-to-br from-slate-800/80 to-slate-900/70 px-4 py-3"
-              >
-                <p className="text-xs font-medium text-slate-400">{label}</p>
-                <p className="mt-1 truncate text-base font-semibold tabular-nums text-slate-100">
-                  {value
-                    ? formatCurrency(
-                        value.amount,
-                        value.currency,
-                        currencyDisplayPreference,
-                        displayLocale,
-                        decimalPlaces,
-                      )
-                    : '—'}
-                </p>
-              </div>
-            ))}
-          </div>
-
-          <CompactFilterBar
-            title="Holdings filters"
-            onReset={() => {
-              setHoldingsAccountFilter('');
-              setHoldingsCurrencyFilter('');
-              setHoldingsTypeFilter('');
-              setHoldingsSearch('');
-              setHideZeroBookValue(true);
-            }}
-          >
-            <CompactFilterField label="Search">
-              <input
-                type="text"
-                data-testid="investing-holdings-search"
-                placeholder="Symbol or name…"
-                value={holdingsSearch}
-                onChange={(e) => setHoldingsSearch(e.target.value)}
-                className="w-40 rounded-lg border border-slate-600/70 bg-slate-800/60 px-3 py-1.5 text-sm text-white placeholder:text-slate-500"
-              />
-            </CompactFilterField>
-            <CompactFilterField label="Account">
-              <DropdownSelect
-                testId="investing-holdings-account-filter"
-                value={holdingsAccountFilter}
-                options={accountDropdownOptions}
-                onChange={setHoldingsAccountFilter}
-                placeholder="All accounts"
-                clearLabel="All accounts"
-              />
-            </CompactFilterField>
-            <CompactFilterField label="Currency">
-              <DropdownSelect
-                value={holdingsCurrencyFilter}
-                options={currencyDropdownOptions}
-                onChange={setHoldingsCurrencyFilter}
-                placeholder="All currencies"
-                clearLabel="All currencies"
-              />
-            </CompactFilterField>
-            <CompactFilterField label="Asset Type">
-              <DropdownSelect
-                testId="investing-holdings-type-filter"
-                value={holdingsTypeFilter}
-                options={instrumentTypeOptions}
-                onChange={setHoldingsTypeFilter}
-                placeholder="All types"
-                clearLabel="All types"
-              />
-            </CompactFilterField>
-            <CompactFilterField label="Book Value">
-              <ToggleSwitch
-                testId="investing-holdings-hide-zero-book-value"
-                checked={hideZeroBookValue}
-                onChange={setHideZeroBookValue}
-                label="Hide zero book value"
-              />
-            </CompactFilterField>
-          </CompactFilterBar>
 
           <HoldingsMobileList
             isLoading={holdingsRes.isLoading}
@@ -500,8 +563,6 @@ export const HoldingsTab: React.FC<HoldingsTabProps> = ({
             displayLocale={displayLocale}
             decimalPlaces={decimalPlaces}
             isDeletePending={deleteHoldingMutation.isPending}
-            totalBookCost={totalBookCost}
-            totalCurrentValue={totalCurrentValue}
             onEdit={handleStartEditHolding}
             onShowTradeHistory={setTradeHistoryHolding}
             onRequestDelete={setPendingDeleteHolding}
