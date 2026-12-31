@@ -1,16 +1,11 @@
-import React from 'react';
+import React, { useRef, useState } from 'react';
 import { Link } from 'react-router';
-import { ArrowDownUp, Edit2, Info, Plus, Trash2 } from 'lucide-react';
-import { CurrencyBadge } from '../../components/finance/Badges';
+import { Ellipsis, Plus } from 'lucide-react';
 import { Pagination } from '../../components/Pagination';
 import { SkeletonLine } from '../../components/ui/FeedbackStates';
+import { Popover, PopoverContent, PopoverTrigger } from '../../components/ui/popover';
 import type { Holding, Instrument, InvestingSummary } from '../../types/investing';
-import {
-  formatCurrency,
-  formatQuantity,
-  normalizeToReportingCurrency,
-  toNumber,
-} from '../../utils/numberFormat';
+import { formatCurrency, toNumber } from '../../utils/numberFormat';
 import { SortableHeader } from './components';
 import { deriveBookValue, instrumentTypeLabel, type SortDir } from './format';
 import { HOLDINGS_PAGE_SIZE } from './holdingsUtils';
@@ -33,25 +28,86 @@ interface HoldingsDesktopTableProps {
   displayLocale: string;
   decimalPlaces: number;
   isDeletePending: boolean;
-  totalBookCost: { amount: number; currency: string } | null;
-  totalCurrentValue: { amount: number; currency: string } | null;
   onEdit: (holding: Holding) => void;
   onShowTradeHistory: (holding: Holding) => void;
   onRequestDelete: (holding: Holding) => void;
 }
 
-const SORT_COLUMNS: Array<{ col: string; label: string }> = [
-  { col: 'symbol', label: 'Symbol' },
-  { col: 'instrument_type', label: 'Asset Type' },
+const SORT_COLUMNS = [
+  { col: 'symbol', label: 'Holding' },
   { col: 'account_name', label: 'Account' },
-  { col: 'currency', label: 'Currency' },
-  { col: 'quantity', label: 'Qty' },
-  { col: 'avg_cost', label: 'Avg Cost' },
-  { col: 'book_value', label: 'Book Value' },
-  { col: 'current_price', label: 'Unit Price' },
-  { col: 'current_value', label: 'Current Value' },
-  { col: 'gain_loss', label: 'Gain / Loss' },
+  { col: 'current_value', label: 'Current value' },
+  { col: 'gain_loss', label: 'Gain / loss' },
 ];
+
+const actionClass =
+  'w-full rounded-md px-3 py-2 text-left hover:bg-slate-800 focus-visible:outline focus-visible:outline-cyan-400';
+
+const HoldingActions = ({
+  holding,
+  onEdit,
+  onShowTradeHistory,
+  onRequestDelete,
+  isDeletePending,
+}: {
+  holding: Holding;
+  onEdit: (holding: Holding) => void;
+  onShowTradeHistory: (holding: Holding) => void;
+  onRequestDelete: (holding: Holding) => void;
+  isDeletePending: boolean;
+}) => {
+  const [open, setOpen] = useState(false);
+  const dialogOpening = useRef(false);
+  const select = (action: (holding: Holding) => void) => {
+    dialogOpening.current = true;
+    setOpen(false);
+    action(holding);
+  };
+  return (
+    <Popover open={open} onOpenChange={setOpen}>
+      <PopoverTrigger asChild>
+        <button
+          type="button"
+          aria-label={`Actions for ${holding.symbol}`}
+          title="Holding actions"
+          data-testid={`investing-holding-actions-${holding.public_id}`}
+          className="inline-flex size-9 items-center justify-center rounded-lg border border-slate-700 text-slate-300 hover:border-slate-500 hover:bg-slate-800 focus-visible:outline focus-visible:outline-cyan-400"
+        >
+          <Ellipsis className="size-5" aria-hidden="true" />
+        </button>
+      </PopoverTrigger>
+      <PopoverContent
+        align="end"
+        aria-label={`Actions for ${holding.symbol}`}
+        className="w-44 rounded-xl p-1 text-sm"
+        onCloseAutoFocus={(event) => {
+          if (dialogOpening.current) event.preventDefault();
+          dialogOpening.current = false;
+        }}
+      >
+        <button type="button" className={actionClass} onClick={() => select(onShowTradeHistory)}>
+          View details
+        </button>
+        <button
+          type="button"
+          className={actionClass}
+          data-testid={`investing-edit-holding-${holding.public_id}`}
+          onClick={() => select(onEdit)}
+        >
+          Edit holding
+        </button>
+        <button
+          type="button"
+          className={`${actionClass} text-rose-300 disabled:opacity-60`}
+          disabled={isDeletePending}
+          onClick={() => select(onRequestDelete)}
+        >
+          Delete holding
+        </button>
+      </PopoverContent>
+    </Popover>
+  );
+};
 
 export const HoldingsDesktopTable: React.FC<HoldingsDesktopTableProps> = ({
   isLoading,
@@ -71,95 +127,59 @@ export const HoldingsDesktopTable: React.FC<HoldingsDesktopTableProps> = ({
   displayLocale,
   decimalPlaces,
   isDeletePending,
-  totalBookCost,
-  totalCurrentValue,
   onEdit,
   onShowTradeHistory,
   onRequestDelete,
 }) => (
-  <div className="hidden overflow-x-auto rounded-2xl border border-slate-700/50 bg-slate-800/30 lg:block">
-    <table className="w-full min-w-[1365px] table-fixed text-left text-sm text-slate-300">
+  <div
+    className="hidden min-w-0 rounded-2xl border border-slate-700/50 bg-slate-800/30 lg:block"
+    data-testid="investing-desktop-holdings"
+  >
+    <table className="w-full table-fixed text-left text-sm text-slate-300">
       <colgroup>
-        <col className="w-[180px]" />
-        <col className="w-[85px]" />
-        <col className="w-[110px]" />
-        <col className="w-[75px]" />
-        <col className="w-[100px]" />
-        <col className="w-[100px]" />
-        <col className="w-[115px]" />
-        <col className="w-[100px]" />
-        <col className="w-[125px]" />
-        <col className="w-[110px]" />
-        <col className="w-[65px]" />
-        <col className="w-[100px]" />
-        <col className="w-[100px]" />
+        <col />
+        <col className="w-[16%]" />
+        <col className="w-[19%]" />
+        <col className="w-[17%]" />
+        <col className="w-[15%]" />
+        <col className="w-16" />
       </colgroup>
       <thead className="border-b border-slate-700/50 bg-slate-800/50 text-xs uppercase text-slate-400">
         <tr>
-          {SORT_COLUMNS.map((c) => (
+          {SORT_COLUMNS.map(({ col, label }) => (
             <SortableHeader
-              key={c.col}
-              col={c.col}
+              key={col}
+              col={col}
               activeCol={holdingsSortCol}
               dir={holdingsSortDir}
               onSort={onSort}
+              className={col === 'current_value' || col === 'gain_loss' ? 'text-right' : undefined}
             >
-              {c.label}
+              {label}
             </SortableHeader>
           ))}
-          <th className="px-4 py-3">Halal</th>
-          <th className="px-4 py-3">Theme Tags</th>
-          <th className="px-4 py-3 text-right">Action</th>
+          <th scope="col" className="px-4 py-3">
+            Compliance
+          </th>
+          <th scope="col">
+            <span className="sr-only">Actions</span>
+          </th>
         </tr>
       </thead>
       <tbody className="divide-y divide-slate-700/50">
         {isLoading ? (
-          [...Array(5)].map((_, i) => (
-            <tr key={i} className="animate-pulse">
-              <td className="px-4 py-3.5">
-                <SkeletonLine className="h-4 w-20" />
-              </td>
-              <td className="px-4 py-3.5">
-                <SkeletonLine className="h-4 w-16" />
-              </td>
-              <td className="px-4 py-3.5">
-                <SkeletonLine className="h-4 w-24" />
-              </td>
-              <td className="px-4 py-3.5">
-                <SkeletonLine className="h-4 w-12" />
-              </td>
-              <td className="px-4 py-3.5 text-right">
-                <SkeletonLine className="h-4 w-14 ml-auto" />
-              </td>
-              <td className="px-4 py-3.5 text-right">
-                <SkeletonLine className="h-4 w-16 ml-auto" />
-              </td>
-              <td className="px-4 py-3.5 text-right">
-                <SkeletonLine className="h-4 w-20 ml-auto" />
-              </td>
-              <td className="px-4 py-3.5 text-right">
-                <SkeletonLine className="h-4 w-16 ml-auto" />
-              </td>
-              <td className="px-4 py-3.5 text-right">
-                <SkeletonLine className="h-4 w-20 ml-auto" />
-              </td>
-              <td className="px-4 py-3.5 text-right">
-                <SkeletonLine className="h-4 w-16 ml-auto" />
-              </td>
-              <td className="px-4 py-3.5">
-                <SkeletonLine className="h-4 w-20" />
-              </td>
-              <td className="px-4 py-3.5">
-                <SkeletonLine className="h-4 w-24" />
-              </td>
-              <td className="px-4 py-3.5 text-right">
-                <SkeletonLine className="h-4 w-8 ml-auto" />
-              </td>
+          Array.from({ length: 5 }, (_, row) => (
+            <tr key={row}>
+              {Array.from({ length: 6 }, (_, column) => (
+                <td className="px-4 py-4" key={column}>
+                  <SkeletonLine className="h-4 w-full max-w-24" />
+                </td>
+              ))}
             </tr>
           ))
         ) : isError ? (
           <tr>
-            <td className="px-4 py-6 text-center text-sm text-rose-300" colSpan={13}>
+            <td className="px-4 py-6 text-center text-sm text-rose-300" colSpan={6}>
               <p>Could not load holdings. Your data has not been changed.</p>
               <button type="button" className="mt-2 underline" onClick={onRetry}>
                 Retry
@@ -168,7 +188,7 @@ export const HoldingsDesktopTable: React.FC<HoldingsDesktopTableProps> = ({
           </tr>
         ) : sortedCount === 0 ? (
           <tr>
-            <td className="px-4 py-6" colSpan={13}>
+            <td className="px-4 py-6" colSpan={6}>
               <div className="flex flex-col items-center gap-3 text-center text-sm text-slate-400">
                 {isFiltered ? (
                   <span>No holdings match these filters.</span>
@@ -188,259 +208,116 @@ export const HoldingsDesktopTable: React.FC<HoldingsDesktopTableProps> = ({
             </td>
           </tr>
         ) : (
-          pagedHoldings.map((h) => {
-            const gainLoss = toNumber(h.gain_loss ?? 0);
-            const gainLossPct = toNumber(h.gain_loss_pct ?? 0);
-            const isPositive = gainLoss > 0;
-            const isNegative = gainLoss < 0;
-            const colorClass = isPositive
-              ? 'text-green-400'
-              : isNegative
-                ? 'text-red-400'
-                : 'text-slate-400';
-            const sign = isPositive ? '+' : '';
-            const isMF = h.instrument_type === 'mutual_fund';
-            const matchedInstrument = isMF ? instrumentBySymbol.get(h.symbol) : undefined;
-            const displayName = matchedInstrument?.name ?? h.symbol;
+          pagedHoldings.map((holding) => {
+            const { public_id, symbol, currency, account_name, instrument_type, halal_verdict } =
+              holding;
+            const name = instrumentBySymbol.get(symbol)?.name?.trim() || symbol;
+            const gain = toNumber(holding.gain_loss);
+            const percent = toNumber(holding.gain_loss_pct);
+            const unpriced = holding.price_as_of === null;
+            const sign = gain > 0 ? '+' : '';
+            const gainColor =
+              gain > 0 ? 'text-green-400' : gain < 0 ? 'text-rose-400' : 'text-slate-400';
+            const value = holding.current_value ?? deriveBookValue(holding);
+            const reporting = summary?.reporting_currency?.trim().toUpperCase();
+            const native = currency.trim().toUpperCase();
+            const fx =
+              reporting && native !== reporting
+                ? toNumber(
+                    summary?.fx_rates_used?.[native] ??
+                      summary?.fx_rates_used?.[`${native}/${reporting}`],
+                  )
+                : 0;
+            const money = (amount: string | number, code = currency) =>
+              formatCurrency(amount, code, currencyDisplayPreference, displayLocale, decimalPlaces);
+            const verdictClass =
+              halal_verdict === 'halal' || halal_verdict === 'permissible'
+                ? 'border-emerald-500/40 bg-emerald-500/10 text-emerald-300'
+                : halal_verdict === 'non_halal'
+                  ? 'border-rose-500/40 bg-rose-500/10 text-rose-300'
+                  : 'border-slate-600 text-slate-400';
             return (
-              <tr key={h.public_id} data-testid={`investing-holding-row-${h.public_id}`}>
-                <td
-                  data-testid={`investing-holding-symbol-${h.symbol}`}
-                  className="px-4 py-3 font-medium text-white"
-                >
-                  {isMF ? (
-                    <span className="flex min-w-0 items-center gap-1.5">
-                      <span className="block min-w-0 max-w-[145px] truncate" title={displayName}>
-                        {displayName}
-                      </span>
-                      <span className="group relative inline-flex shrink-0">
-                        <Info className="h-3.5 w-3.5 text-slate-500 hover:text-slate-300 cursor-default" />
-                        <span className="pointer-events-none absolute bottom-full left-1/2 z-20 mb-1.5 hidden w-max max-w-[200px] -translate-x-1/2 rounded border border-slate-700 bg-slate-950 px-2 py-1 text-xs font-normal text-slate-300 shadow-xl group-hover:block">
-                          {h.symbol}
-                        </span>
-                      </span>
+              <tr
+                key={public_id}
+                data-testid={`investing-holding-row-${public_id}`}
+                className="hover:bg-slate-800/30"
+              >
+                <td data-testid={`investing-holding-symbol-${symbol}`} className="px-4 py-3">
+                  <button
+                    type="button"
+                    data-testid={`investing-holding-trade-history-${public_id}`}
+                    onClick={() => onShowTradeHistory(holding)}
+                    className="block w-full rounded text-left font-medium text-slate-100 hover:text-cyan-200 focus-visible:outline focus-visible:outline-cyan-400"
+                  >
+                    <span className="line-clamp-2 break-words" title={name}>
+                      {name}
+                    </span>
+                    <span className="mt-0.5 block break-words text-xs font-normal text-slate-400">
+                      {name !== symbol ? `${symbol} · ` : ''}
+                      {instrumentTypeLabel(instrument_type)}
+                    </span>
+                  </button>
+                </td>
+                <td className="break-words px-4 py-3">{account_name}</td>
+                <td className="break-words px-4 py-3 text-right tabular-nums">
+                  <span className="font-medium text-slate-100">{money(value)}</span>
+                  <span className="ml-1 text-[11px] text-slate-400">
+                    {currencyDisplayPreference === 'code' ? '' : native}
+                  </span>
+                  {fx > 0 && reporting && (
+                    <span
+                      data-testid={`investing-holding-converted-value-${public_id}`}
+                      className="block text-xs text-slate-400"
+                    >
+                      ≈ {money(toNumber(value) * fx, reporting)}
+                    </span>
+                  )}
+                  {unpriced && <span className="block text-xs text-amber-200">At cost</span>}
+                </td>
+                <td className="break-words px-4 py-3 text-right tabular-nums">
+                  {unpriced || holding.gain_loss == null ? (
+                    <span
+                      className="text-slate-400"
+                      title={unpriced ? 'No stored price' : 'Gain unavailable'}
+                    >
+                      —
                     </span>
                   ) : (
-                    h.symbol
-                  )}
-                </td>
-                <td className="px-4 py-3">
-                  <span className="inline-flex rounded border border-slate-600/70 px-2 py-0.5 text-xs text-slate-200">
-                    {instrumentTypeLabel(h.instrument_type)}
-                  </span>
-                </td>
-                <td className="px-4 py-3">{h.account_name}</td>
-                <td className="px-4 py-3">
-                  <CurrencyBadge code={h.currency} />
-                </td>
-                <td className="px-4 py-3">{formatQuantity(h.quantity, 8, displayLocale)}</td>
-                <td className="px-4 py-3">
-                  {formatCurrency(
-                    h.avg_cost,
-                    h.currency,
-                    currencyDisplayPreference,
-                    displayLocale,
-                    decimalPlaces,
-                  )}
-                </td>
-                <td className="px-4 py-3">
-                  <div>
-                    <span>
-                      {formatCurrency(
-                        deriveBookValue(h),
-                        h.currency,
-                        currencyDisplayPreference,
-                        displayLocale,
-                        decimalPlaces,
-                      )}
-                    </span>
-                    {summary?.reporting_currency &&
-                      (h.currency ?? '').trim().toUpperCase() !==
-                        summary.reporting_currency.trim().toUpperCase() && (
-                        <span
-                          data-testid={`investing-holding-converted-book-value-${h.public_id}`}
-                          className="block font-mono text-[11px] text-slate-400 font-normal"
-                        >
-                          ≈{' '}
-                          {formatCurrency(
-                            normalizeToReportingCurrency(
-                              deriveBookValue(h),
-                              h.currency,
-                              summary.reporting_currency,
-                              summary.fx_rates_used,
-                            ),
-                            summary.reporting_currency,
-                            currencyDisplayPreference,
-                            displayLocale,
-                            decimalPlaces,
-                          )}
-                        </span>
-                      )}
-                  </div>
-                </td>
-                <td className="px-4 py-3">
-                  {formatCurrency(
-                    h.current_price ?? h.avg_cost,
-                    h.currency,
-                    currencyDisplayPreference,
-                    displayLocale,
-                    decimalPlaces,
-                  )}
-                </td>
-                <td className="px-4 py-3">
-                  <div>
-                    <span>
-                      {formatCurrency(
-                        h.current_value ?? deriveBookValue(h),
-                        h.currency,
-                        currencyDisplayPreference,
-                        displayLocale,
-                        decimalPlaces,
-                      )}
-                    </span>
-                    {summary?.reporting_currency &&
-                      (h.currency ?? '').trim().toUpperCase() !==
-                        summary.reporting_currency.trim().toUpperCase() && (
-                        <span
-                          data-testid={`investing-holding-converted-value-${h.public_id}`}
-                          className="block font-mono text-[11px] text-slate-400 font-normal"
-                        >
-                          ≈{' '}
-                          {formatCurrency(
-                            normalizeToReportingCurrency(
-                              h.current_value ?? deriveBookValue(h),
-                              h.currency,
-                              summary.reporting_currency,
-                              summary.fx_rates_used,
-                            ),
-                            summary.reporting_currency,
-                            currencyDisplayPreference,
-                            displayLocale,
-                            decimalPlaces,
-                          )}
-                        </span>
-                      )}
-                  </div>
-                </td>
-                <td className="px-4 py-3 font-medium">
-                  <span className={colorClass}>
-                    {sign}
-                    {formatCurrency(
-                      gainLoss,
-                      h.currency,
-                      currencyDisplayPreference,
-                      displayLocale,
-                      decimalPlaces,
-                    )}{' '}
-                    ({sign}
-                    {gainLossPct.toFixed(2)}%)
-                  </span>
-                </td>
-                <td className="px-4 py-3">
-                  {(() => {
-                    const v = h.halal_verdict;
-                    if (!v) return <span className="text-slate-400 text-xs">—</span>;
-                    const isOk = v === 'halal' || v === 'permissible';
-                    return (
-                      <span
-                        className={`inline-flex items-center rounded border px-2 py-0.5 text-xs font-medium ${
-                          isOk
-                            ? 'border-green-500/50 bg-green-500/10 text-green-400'
-                            : v === 'non_halal'
-                              ? 'border-rose-500/50 bg-rose-500/10 text-rose-400'
-                              : 'border-slate-600/50 bg-slate-900/50 text-slate-400'
-                        }`}
-                      >
-                        {v.replace('_', ' ')}
+                    <span className={gainColor}>
+                      <span className="block font-medium">
+                        {sign}
+                        {money(gain)}
                       </span>
-                    );
-                  })()}
-                </td>
-                <td className="px-4 py-3">
-                  {(h.theme_tags ?? []).length > 0 ? (
-                    <div className="flex flex-wrap gap-1">
-                      {(h.theme_tags ?? []).map((tag) => (
-                        <span
-                          key={tag}
-                          className="rounded border border-slate-600/50 bg-slate-800 px-2 py-0.5 text-xs text-slate-300"
-                        >
-                          {tag}
+                      {holding.gain_loss_pct != null && (
+                        <span className="block text-xs">
+                          {percent > 0 ? '+' : ''}
+                          {percent.toFixed(2)}%
                         </span>
-                      ))}
-                    </div>
-                  ) : (
-                    <span className="text-slate-400 text-xs">—</span>
+                      )}
+                    </span>
                   )}
                 </td>
-                <td className="px-4 py-3 text-right">
-                  <div className="flex justify-end gap-2">
-                    <button
-                      type="button"
-                      data-testid={`investing-edit-holding-${h.public_id}`}
-                      onClick={() => onEdit(h)}
-                      className="rounded-lg border border-slate-600/70 p-2 text-slate-200 hover:bg-slate-700/60"
-                      title="Edit holding"
-                    >
-                      <Edit2 className="h-4 w-4" />
-                    </button>
-                    <button
-                      type="button"
-                      data-testid={`investing-holding-trade-history-${h.public_id}`}
-                      onClick={() => onShowTradeHistory(h)}
-                      className="rounded-lg border border-slate-600/70 p-2 text-slate-300 hover:bg-slate-700/60"
-                      title="Trade History"
-                    >
-                      <ArrowDownUp className="h-4 w-4" />
-                    </button>
-                    <button
-                      type="button"
-                      disabled={isDeletePending}
-                      onClick={() => onRequestDelete(h)}
-                      className="rounded-lg border border-rose-500/40 p-2 text-rose-300 hover:bg-rose-500/10 disabled:cursor-not-allowed disabled:opacity-60"
-                      title="Delete holding"
-                    >
-                      <Trash2 className="h-4 w-4" />
-                    </button>
-                  </div>
+                <td className="px-4 py-3">
+                  <span
+                    className={`inline-block max-w-full break-words rounded-md border px-2 py-0.5 text-xs font-medium ${verdictClass}`}
+                  >
+                    {halal_verdict?.replaceAll('_', ' ') ?? 'Not assessed'}
+                  </span>
+                </td>
+                <td className="px-3 py-3 text-right">
+                  <HoldingActions
+                    holding={holding}
+                    onEdit={onEdit}
+                    onShowTradeHistory={onShowTradeHistory}
+                    onRequestDelete={onRequestDelete}
+                    isDeletePending={isDeletePending}
+                  />
                 </td>
               </tr>
             );
           })
         )}
       </tbody>
-      {sortedCount > 0 ? (
-        <tfoot>
-          <tr className="border-t border-slate-700/50 bg-slate-900/40">
-            <td className="px-4 py-3 text-slate-400 font-semibold" colSpan={8}>
-              Total Cost & Value
-            </td>
-            <td className="px-4 py-3 font-semibold text-white">
-              {totalBookCost != null
-                ? formatCurrency(
-                    totalBookCost.amount,
-                    totalBookCost.currency,
-                    currencyDisplayPreference,
-                    displayLocale,
-                    decimalPlaces,
-                  )
-                : 'N/A (multi-currency)'}
-            </td>
-            <td />
-            <td className="px-4 py-3 font-semibold text-white">
-              {totalCurrentValue != null
-                ? formatCurrency(
-                    totalCurrentValue.amount,
-                    totalCurrentValue.currency,
-                    currencyDisplayPreference,
-                    displayLocale,
-                    decimalPlaces,
-                  )
-                : 'N/A (multi-currency)'}
-            </td>
-            <td colSpan={2} />
-          </tr>
-        </tfoot>
-      ) : null}
     </table>
     <Pagination
       total={sortedCount}
