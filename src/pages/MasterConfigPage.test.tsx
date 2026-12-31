@@ -124,6 +124,22 @@ describe('MasterConfigPage', () => {
     });
   });
 
+  it('opens the same settings form from the grouped mobile selector', async () => {
+    const workspaceId = '11111111-1111-1111-1111-111111111111';
+    useWorkspaceStore.getState().setActiveWorkspaceId(workspaceId);
+    server.use(...commonHandlers(workspaceId, 'Primary Workspace'));
+    renderWithQuery(<MasterConfigPage />, ['/settings/currency']);
+
+    const mobileSelect = screen.getByRole('combobox', { name: 'Settings section' });
+    expect(mobileSelect).toHaveValue('currency');
+    expect(screen.getByRole('option', { name: 'Preferences' })).toBeInTheDocument();
+    fireEvent.change(mobileSelect, { target: { value: 'preferences' } });
+
+    expect(await screen.findByTestId('master-user-timezone')).toBeInTheDocument();
+    expect(mobileSelect).toHaveValue('preferences');
+    expect(screen.getByTestId('settings-tab-preferences')).toHaveAttribute('aria-selected', 'true');
+  });
+
   it('persists a reusable user timezone preference', async () => {
     const workspaceId = '11111111-1111-1111-1111-111111111111';
     useWorkspaceStore.getState().setActiveWorkspaceId(workspaceId);
