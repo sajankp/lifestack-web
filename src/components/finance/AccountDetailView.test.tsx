@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import { render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { http, HttpResponse } from 'msw';
 import { server } from '../../test/setup';
@@ -81,6 +81,25 @@ const closingRows = (container: HTMLElement) =>
   Array.from(container.querySelectorAll('[data-daily-close="true"]')).map((el) =>
     el.getAttribute('data-entry-id'),
   );
+
+describe('AccountDetailView reconciliation', () => {
+  it('loads the ledger comparison only when opened and identifies a missing cash snapshot', async () => {
+    const load = vi.fn(() =>
+      HttpResponse.json({
+        currency_code: 'INR',
+        projected_balance: '1000.00',
+        snapshot_balance: null,
+        discrepancy: null,
+      }),
+    );
+    server.use(http.get('*/v1/finance/accounts/acc-1/reconciliation', load));
+    renderView([]);
+    expect(load).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByText('Why this balance?'));
+    expect(await screen.findByText(/No cash snapshot recorded/i)).toBeInTheDocument();
+    expect(load).toHaveBeenCalledTimes(1);
+  });
+});
 
 describe('AccountDetailView daily closing highlight', () => {
   it("marks only the newest entry of a day as that day's close", () => {

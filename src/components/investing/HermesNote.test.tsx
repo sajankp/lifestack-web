@@ -104,7 +104,8 @@ describe('HermesNote', () => {
           run_id: 'prior',
           as_of: '2026-11-28',
           created_at: '2026-11-28T00:00:00Z',
-          scalars_json: { net_worth: '1000' },
+          scalars_json: { net_worth: '1000', prices: { vendor: 'fixture' } },
+          theme_weights: { Energy: '10.5' },
         }),
       ),
       http.get(`*/v1/investing/portfolio-reports/${REPORT_ID}`, () =>
@@ -114,7 +115,8 @@ describe('HermesNote', () => {
           as_of: '2026-12-31',
           created_at: '2026-12-31T00:00:00Z',
           actions_md: 'Hold',
-          scalars_json: { net_worth: '1100' },
+          scalars_json: { net_worth: '1100', prices: { vendor: 'fixture' } },
+          theme_weights: { Energy: '12' },
         }),
       ),
     );
@@ -123,6 +125,7 @@ describe('HermesNote', () => {
     expect(await screen.findByTestId('portfolio-report-comparison')).toHaveTextContent(
       'net_worth: +100',
     );
+    expect(screen.getByTestId('portfolio-report-comparison')).toHaveTextContent('Energy: +1.5 pp');
     expect(screen.getByTestId('portfolio-report-comparison')).toHaveTextContent(
       'Compared with 28-Nov-2026',
     );

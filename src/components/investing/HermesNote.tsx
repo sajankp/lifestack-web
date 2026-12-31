@@ -42,24 +42,27 @@ export const HermesNote: React.FC = () => {
 
   const report = detail.data;
   const scalarChanges = useMemo(() => {
-    const current = report?.scalars_json ?? {};
-    const prior = previous.data?.scalars_json ?? {};
-    return Object.keys(current)
-      .filter((key) => Object.hasOwn(prior, key))
-      .flatMap((key) => {
-        const now = Number(current[key]);
-        const before = Number(prior[key]);
+    const numericValue = (value: unknown) =>
+      typeof value === 'number' || (typeof value === 'string' && value.trim())
+        ? Number(value)
+        : Number.NaN;
+    const changes = (
+      current: Record<string, unknown>,
+      prior: Record<string, unknown>,
+      suffix = '',
+    ) =>
+      Object.keys(current).flatMap((key) => {
+        const now = numericValue(current[key]);
+        const before = numericValue(prior[key]);
         if (!Number.isFinite(now) || !Number.isFinite(before)) return [];
-        const change = now - before;
-        return change === 0
-          ? []
-          : [
-              `${key}: ${change > 0 ? '+' : ''}${
-                Number.isInteger(change) ? change.toFixed(0) : change.toFixed(2)
-              }`,
-            ];
+        const change = Math.round((now - before) * 100) / 100;
+        return change === 0 ? [] : [`${key}: ${change > 0 ? '+' : ''}${change}${suffix}`];
       });
-  }, [previous.data?.scalars_json, report?.scalars_json]);
+    return [
+      ...changes(report?.theme_weights ?? {}, previous.data?.theme_weights ?? {}, ' pp'),
+      ...changes(report?.scalars_json ?? {}, previous.data?.scalars_json ?? {}),
+    ];
+  }, [previous.data, report]);
 
   if (!report?.actions_md?.trim()) return null;
 
@@ -91,7 +94,7 @@ export const HermesNote: React.FC = () => {
               data-testid="portfolio-report-comparison"
             >
               <p className="mb-2 text-slate-400">
-                Saved report scalar changes · Compared with {formatDate(previous.data.as_of)}
+                Since last review · Compared with {formatDate(previous.data.as_of)}
               </p>
               <ul className="space-y-1">
                 {scalarChanges.map((change) => (

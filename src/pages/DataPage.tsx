@@ -24,7 +24,9 @@ export const DataPage: React.FC = () => (
       >
         <Download className="mb-3 h-5 w-5 text-cyan-300" />
         <h2 className="font-semibold text-white">Export</h2>
-        <p className="mt-1 text-sm text-slate-400">Download a copy of your LifeStack data.</p>
+        <p className="mt-1 text-sm text-slate-400">
+          Download selected workspace records for analysis, not a full backup.
+        </p>
       </Link>
     </div>
   </PageShell>

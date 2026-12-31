@@ -199,11 +199,17 @@ describe('ExposureTab', () => {
   });
 
   it('shows valuation and FX provenance separately from the selected analysis date', async () => {
-    serve({ exposureBody: exposure({ as_of_date: '2026-11-28', fx_as_of: null }) });
+    serve({
+      exposureBody: exposure({
+        as_of_date: '2026-11-28',
+        oldest_price_as_of: '2026-11-25',
+        fx_as_of: null,
+      }),
+    });
     renderTab();
 
-    expect(await screen.findByTestId('investing-valuation-provenance')).toHaveTextContent(
-      /^Prices as of \d{4}-\d{2}-\d{2} · FX date unavailable$/,
+    expect(await screen.findByText(/Oldest price used 2026-11-25/)).toHaveTextContent(
+      'Analysis date 2026-11-28 · Oldest price used 2026-11-25 · FX date unavailable',
     );
   });
 

@@ -41,7 +41,7 @@ export const ExportsPage: React.FC = () => {
   const queryClient = useQueryClient();
   const { showToast } = useToast();
   const [format, setFormat] = useState<ExportFormat>('json');
-  const [modules, setModules] = useState<ExportModule[]>(['todo', 'spending', 'investing']);
+  const [modules, setModules] = useState<ExportModule[]>(['spending', 'investing', 'finance']);
   const [currentExport, setCurrentExport] = useState<ExportRecord | null>(null);
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
   const [isDeleteConfirmOpen, setIsDeleteConfirmOpen] = useState(false);
@@ -183,6 +183,21 @@ export const ExportsPage: React.FC = () => {
       </Dialog>
 
       <div className="max-w-2xl mx-auto">
+        <section
+          className="mb-4 rounded-xl border border-slate-800 bg-slate-900/40 p-4 text-sm text-slate-300"
+          aria-label="Export scope"
+        >
+          <h2 className="mb-2 font-semibold text-white">Selected records, not a database backup</h2>
+          <p>
+            Investing includes holdings, cash snapshots, orders, lots, and corporate actions.
+            Include Finance for accounts, transfers, and workspace currency settings.
+          </p>
+          <p className="mt-2 text-slate-400">
+            Price and FX history, dividends, fund constituents, compliance, tax settings, and saved
+            research reports are not included. The download is for analysis and record-keeping, not
+            a one-click restore.
+          </p>
+        </section>
         <section className="rounded-2xl border border-slate-800 bg-slate-900/40 p-6">
           <h2 className="mb-4 text-lg font-semibold text-white">Current export</h2>
 

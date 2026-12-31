@@ -1,4 +1,4 @@
-import React, { useMemo } from 'react';
+import React, { useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import {
   ArrowLeft,
@@ -69,6 +69,22 @@ export const AccountDetailView: React.FC<AccountDetailViewProps> = ({
   const effectiveTimezone = useEffectiveTimezone();
 
   const isBrokerage = account.account_type === 'brokerage';
+  const [showReconciliation, setShowReconciliation] = useState(false);
+  const reconciliation = useQuery({
+    queryKey: ['finance', 'accounts', account.public_id, 'reconciliation'],
+    queryFn: () => financeService.getAccountReconciliation(account.public_id),
+    enabled: showReconciliation,
+    staleTime: 0,
+  });
+  const comparison = reconciliation.data;
+  const formatComparison = (value: string) =>
+    formatCurrency(
+      value,
+      comparison?.currency_code || account.default_currency_code,
+      displayProfile.currencyDisplay,
+      displayProfile.locale,
+      displayProfile.decimalPlaces,
+    );
 
   // Fetch preceding events for running balance continuity across pages
   const precedingEventsRes = useQuery({
@@ -304,6 +320,57 @@ export const AccountDetailView: React.FC<AccountDetailViewProps> = ({
           </div>
         </div>
       </div>
+
+      <section className="rounded-xl border border-slate-800 bg-slate-900/40 p-4 text-sm text-slate-300">
+        <button
+          type="button"
+          aria-expanded={showReconciliation}
+          onClick={() => setShowReconciliation((open) => !open)}
+          className="font-medium text-cyan-300 hover:underline"
+        >
+          Why this balance?
+        </button>
+        {showReconciliation &&
+          (reconciliation.isPending ? (
+            <p className="mt-2">Loading ledger comparison…</p>
+          ) : reconciliation.isError ? (
+            <p className="mt-2" role="alert">
+              Could not load the comparison.{' '}
+              <button
+                type="button"
+                className="underline"
+                onClick={() => void reconciliation.refetch()}
+              >
+                Retry
+              </button>
+            </p>
+          ) : comparison ? (
+            <div className="mt-3 space-y-2">
+              <p>Projected ledger balance: {formatComparison(comparison.projected_balance)}</p>
+              {comparison.snapshot_balance == null ? (
+                <p>No cash snapshot recorded. There is nothing to reconcile against yet.</p>
+              ) : (
+                <>
+                  <p>
+                    Cash snapshot: {formatComparison(comparison.snapshot_balance)}
+                    {comparison.snapshot_as_of ? ` (${formatDate(comparison.snapshot_as_of)})` : ''}
+                  </p>
+                  {comparison.discrepancy != null && (
+                    <p>Ledger minus snapshot: {formatComparison(comparison.discrepancy)}</p>
+                  )}
+                  <p className="text-slate-400">
+                    A timing difference can create a gap. Check the snapshot date before changing
+                    entries.
+                  </p>
+                </>
+              )}
+              <p className="text-xs text-slate-400">
+                {comparison.transaction_count} transactions · {comparison.transfer_count} transfers
+                · {comparison.order_count} trades
+              </p>
+            </div>
+          ) : null)}
+      </section>
 
       {/* Account Activity Table with Running Balance */}
       <div className="rounded-2xl border border-slate-800 bg-slate-900/70 shadow-sm backdrop-blur overflow-hidden">

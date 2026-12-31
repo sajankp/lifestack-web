@@ -207,7 +207,8 @@ export const ExposureTab: React.FC<ExposureTabProps> = ({ currencyDisplayPrefere
                 </span>
               )}
               <span data-testid="investing-valuation-provenance">
-                Prices as of {exposure?.as_of_date || analyticsAsOf || 'unavailable'} · FX date{' '}
+                Analysis date {exposure?.as_of_date || analyticsAsOf} · Oldest price used{' '}
+                {exposure?.oldest_price_as_of ?? 'unavailable'} · FX date{' '}
                 {exposure?.fx_as_of || 'unavailable'}
               </span>
               <span className="text-slate-600">·</span>
