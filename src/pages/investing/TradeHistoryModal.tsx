@@ -6,6 +6,7 @@ import type { InvestingOrder } from '../../services/investing';
 import type { Holding } from '../../types/investing';
 import { formatDate } from '../../utils/dateFormat';
 import { formatCurrency, formatQuantity, toNumber } from '../../utils/numberFormat';
+import { deriveBookValue } from './format';
 
 interface TradeHistoryModalProps {
   holding: Holding | null;
@@ -47,6 +48,36 @@ export const TradeHistoryModal: React.FC<TradeHistoryModalProps> = ({
             className="mb-4 grid gap-3 rounded-xl border border-slate-800 bg-slate-900/50 p-3 text-sm text-slate-200 sm:grid-cols-3"
             aria-label="Holding evidence"
           >
+            <div>
+              <dt className="text-xs text-slate-400">Quantity</dt>
+              <dd>{formatQuantity(holding.quantity, 8, displayLocale)}</dd>
+            </div>
+            <div>
+              <dt className="text-xs text-slate-400">Book value</dt>
+              <dd>
+                {formatCurrency(
+                  deriveBookValue(holding),
+                  holding.currency,
+                  currencyDisplayPreference,
+                  displayLocale,
+                  decimalPlaces,
+                )}
+              </dd>
+            </div>
+            <div>
+              <dt className="text-xs text-slate-400">Stored unit price</dt>
+              <dd>
+                {holding.current_price == null || !holding.price_as_of
+                  ? '—'
+                  : formatCurrency(
+                      holding.current_price,
+                      holding.currency,
+                      currencyDisplayPreference,
+                      displayLocale,
+                      decimalPlaces,
+                    )}
+              </dd>
+            </div>
             <div>
               <dt className="text-xs text-slate-400">Average cost</dt>
               <dd>

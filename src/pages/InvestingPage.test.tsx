@@ -232,7 +232,7 @@ describe('InvestingPage', () => {
     );
 
     const holdingsHeading = screen.getByTestId('investing-holdings-heading');
-    expect(holdingsHeading).toHaveClass('flex-col', 'sm:flex-row');
+    expect(holdingsHeading).toHaveClass('flex-wrap');
 
     const ordersTab = screen.getByTestId('investing-tab-orders');
     ordersTab.focus();
@@ -650,10 +650,14 @@ describe('InvestingPage', () => {
     expect(screen.getAllByText('AI').length).toBeGreaterThan(0);
     expect(screen.getAllByText('US Equity').length).toBeGreaterThan(0);
 
-    // Verify headers and row values
-    expect(screen.getByText('Unit Price')).toBeInTheDocument();
-    expect(screen.getByText('Current Value')).toBeInTheDocument();
-    expect(screen.getByText('Gain / Loss')).toBeInTheDocument();
+    // Desktop keeps the decision columns; the stored quote is in holding details.
+    const table = screen.getByTestId('investing-desktop-holdings');
+    expect(table.querySelectorAll('thead th')).toHaveLength(6);
+    expect(table).not.toHaveTextContent('Unit Price');
+    expect(table).toHaveTextContent('Current value');
+    expect(table).toHaveTextContent('Gain / loss');
+    expect(holdingRow).not.toHaveTextContent('US Equity');
+    expect(holdingRow.querySelectorAll('button')).toHaveLength(2);
 
     // Holdings render in two responsive layouts (mobile cards + desktop table),
     // so per-holding values appear more than once in the DOM.
@@ -810,6 +814,7 @@ describe('InvestingPage', () => {
     renderWithQuery(<InvestingPage />);
 
     await screen.findByTestId('investing-holding-row-holding-vti-id');
+    fireEvent.click(screen.getByTestId('investing-holding-actions-holding-vti-id'));
     fireEvent.click(screen.getByTestId('investing-edit-holding-holding-vti-id'));
 
     fireEvent.change(await screen.findByTestId('investing-edit-holding-symbol'), {
@@ -981,6 +986,7 @@ describe('InvestingPage', () => {
     renderWithQuery(<InvestingPage />);
 
     await screen.findByTestId('investing-holding-row-holding-vti-id');
+    fireEvent.click(screen.getByTestId('investing-holding-actions-holding-vti-id'));
     fireEvent.click(screen.getByTestId('investing-edit-holding-holding-vti-id'));
 
     fireEvent.change(await screen.findByTestId('investing-edit-holding-ticker'), {
@@ -1141,6 +1147,7 @@ describe('InvestingPage', () => {
     renderWithQuery(<InvestingPage />);
 
     await screen.findByTestId('investing-holding-row-holding-vti-id');
+    fireEvent.click(screen.getByTestId('investing-holding-actions-holding-vti-id'));
     fireEvent.click(screen.getByTestId('investing-edit-holding-holding-vti-id'));
 
     fireEvent.change(await screen.findByTestId('investing-edit-holding-ticker'), {
@@ -1275,6 +1282,7 @@ describe('InvestingPage', () => {
     renderWithQuery(<InvestingPage />);
 
     await screen.findByTestId('investing-holding-row-holding-order-derived-id');
+    fireEvent.click(screen.getByTestId('investing-holding-actions-holding-order-derived-id'));
     fireEvent.click(screen.getByTestId('investing-edit-holding-holding-order-derived-id'));
 
     const quantityInput = await screen.findByTestId('investing-edit-holding-quantity');
@@ -1409,10 +1417,11 @@ describe('InvestingPage', () => {
     expect((await screen.findAllByText('AAPL')).length).toBeGreaterThanOrEqual(1);
     expect(screen.getAllByText('SHOP').length).toBeGreaterThanOrEqual(1);
 
-    // Verify converted table footer totals:
+    // Verify the compact Holdings totals without repeating them in the desktop footer:
     // Book Cost: 10 * 150 (USD) + 20 * 80 * 0.73 (CAD -> USD) = 1500 + 1168 = 2668.00 USD
     // Current Value: 10 * 180 (USD) + 20 * 90 * 0.73 (CAD -> USD) = 1800 + 1314 = 3114.00 USD
-    expect(screen.getAllByText('$3,114.00').length).toBe(3);
+    expect(screen.getByTestId('investing-holdings-heading')).toHaveTextContent('$3,114.00');
+    expect(screen.getByTestId('investing-holdings-heading')).toHaveTextContent('$2,668.00');
 
     // The strip's Value uses the performance summary's market value; the badge carries the date.
     expect(screen.getByTestId('investing-valuation-line')).toHaveTextContent(/13-Jun-2026/);
@@ -2070,7 +2079,13 @@ describe('InvestingPage', () => {
       screen.queryByTestId('investing-holding-row-holding-zeroed-out-id'),
     ).not.toBeInTheDocument();
 
+    expect(screen.getByRole('button', { name: 'Filters' })).toHaveAttribute(
+      'aria-expanded',
+      'false',
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Filters' }));
     fireEvent.click(screen.getByTestId('investing-holdings-hide-zero-book-value'));
+    expect(screen.getByRole('button', { name: 'Filters (1)' })).toBeInTheDocument();
 
     expect(screen.getByTestId('investing-holding-row-holding-live-id')).toBeInTheDocument();
     expect(screen.getByTestId('investing-holding-row-holding-zeroed-out-id')).toBeInTheDocument();
