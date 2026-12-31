@@ -16,7 +16,10 @@ import { HOLDINGS_SORT_OPTIONS } from './holdingsUtils';
 
 interface HoldingsMobileListProps {
   isLoading: boolean;
+  isError: boolean;
+  onRetry: () => void;
   sortedCount: number;
+  isFiltered: boolean;
   pagedHoldings: Holding[];
   holdingsSortCol: string;
   holdingsSortDir: SortDir;
@@ -35,7 +38,10 @@ interface HoldingsMobileListProps {
 
 export const HoldingsMobileList: React.FC<HoldingsMobileListProps> = ({
   isLoading,
+  isError,
+  onRetry,
   sortedCount,
+  isFiltered,
   pagedHoldings,
   holdingsSortCol,
   holdingsSortDir,
@@ -54,16 +60,32 @@ export const HoldingsMobileList: React.FC<HoldingsMobileListProps> = ({
   <div className="space-y-3 lg:hidden">
     {isLoading ? (
       <SkeletonList rows={3} />
+    ) : isError ? (
+      <div
+        role="alert"
+        className="rounded-2xl border border-rose-800/60 bg-rose-950/30 p-4 text-center text-sm text-rose-200"
+      >
+        <p>Could not load holdings. Your data has not been changed.</p>
+        <button type="button" className="mt-2 underline" onClick={onRetry}>
+          Retry
+        </button>
+      </div>
     ) : sortedCount === 0 ? (
       <div className="flex flex-col items-center gap-3 rounded-2xl border border-slate-700/50 bg-slate-800/30 p-6 text-center text-sm text-slate-400">
-        <span>No holdings yet.</span>
-        <Link
-          to="/portfolio/orders?order=1"
-          className="inline-flex items-center gap-2 rounded-xl bg-cyan-600 px-4 py-2 text-sm font-semibold text-white shadow-md hover:bg-cyan-500 transition-colors"
-        >
-          <Plus className="h-4 w-4" />
-          Place your first order
-        </Link>
+        {isFiltered ? (
+          <span>No holdings match these filters.</span>
+        ) : (
+          <>
+            <span>No holdings yet.</span>
+            <Link
+              to="/portfolio/orders?order=1"
+              className="inline-flex items-center gap-2 rounded-xl bg-cyan-600 px-4 py-2 text-sm font-semibold text-white shadow-md hover:bg-cyan-500 transition-colors"
+            >
+              <Plus className="h-4 w-4" />
+              Place your first order
+            </Link>
+          </>
+        )}
       </div>
     ) : (
       <>

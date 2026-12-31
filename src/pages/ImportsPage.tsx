@@ -390,7 +390,7 @@ export const ImportsPage: React.FC = () => {
     <PageShell>
       <PageHero
         title="Import"
-        subtitle="Upload CSV templates for transactions, budgets, holdings, and constituents."
+        subtitle="Upload CSV templates for transactions, budgets, holdings, and account activity."
         actions={
           <button
             type="button"

@@ -545,7 +545,10 @@ export const InvestingPage: React.FC = () => {
         }
       >
         {/* Sticky so the tab bar stays reachable after the long summary block above it. */}
-        <div className="sticky top-0 z-20 -mx-1 mb-6 overflow-x-auto bg-slate-900/95 px-1 py-2 backdrop-blur">
+        <div
+          data-testid="investing-mobile-tabs"
+          className="sticky top-0 z-20 -mx-1 mb-2 overflow-x-auto bg-slate-900/95 px-1 py-1 backdrop-blur sm:mb-6 sm:py-2"
+        >
           <TabsList className="min-w-max">
             <TabsTrigger
               className="min-w-fit sm:min-w-[6rem] xl:min-w-[8rem]"

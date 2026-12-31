@@ -24,6 +24,76 @@ describe('investingService', () => {
     expect(api.delete).toHaveBeenCalledWith('/investing/holdings/h1');
   });
 
+  it('loads every holdings page instead of treating the first 200 as the full portfolio', async () => {
+    const page = (start: number, count: number, total: number) => ({
+      items: Array.from({ length: count }, (_, index) => ({
+        public_id: `h${start + index}`,
+        symbol: `S${start + index}`,
+        halal_verdict: null,
+      })),
+      total,
+      limit: 200,
+      offset: start,
+    });
+    vi.spyOn(api, 'get')
+      .mockResolvedValueOnce({ data: page(0, 200, 201) } as never)
+      .mockResolvedValueOnce({ data: page(200, 1, 201) } as never);
+
+    const result = await investingService.getAllHoldings();
+
+    expect(result).toHaveLength(201);
+    expect(result[200]?.symbol).toBe('S200');
+    expect(api.get).toHaveBeenNthCalledWith(2, '/investing/holdings', {
+      params: { limit: 200, offset: 200 },
+    });
+  });
+
+  it('requests one filtered order page with server-side sort and pagination', async () => {
+    vi.spyOn(api, 'get').mockResolvedValueOnce({
+      data: { items: [], total: 201, limit: 50, offset: 100 },
+    } as never);
+
+    await investingService.getOrders(50, 100, {
+      account_id: 'acct-1',
+      sort_by: 'symbol',
+      sort_dir: 'asc',
+    });
+
+    expect(api.get).toHaveBeenCalledWith('/investing/orders', {
+      params: {
+        limit: 50,
+        offset: 100,
+        account_id: 'acct-1',
+        sort_by: 'symbol',
+        sort_dir: 'asc',
+      },
+    });
+  });
+
+  it('loads all filtered order pages before the UI sorts and paginates', async () => {
+    const page = (start: number, count: number, total: number) => ({
+      items: Array.from({ length: count }, (_, index) => ({
+        public_id: `o${start + index}`,
+        symbol: `S${start + index}`,
+        account_id: 'acct-1',
+      })),
+      total,
+      limit: 200,
+      offset: start,
+    });
+    vi.spyOn(api, 'get')
+      .mockResolvedValueOnce({ data: page(0, 200, 201) } as never)
+      .mockResolvedValueOnce({ data: page(200, 1, 201) } as never);
+
+    const result = await investingService.getAllOrders({ account_id: 'acct-1' });
+
+    expect(result.items).toHaveLength(201);
+    expect(result.total).toBe(201);
+    expect(api.get).toHaveBeenNthCalledWith(2, '/investing/orders', {
+      params: { limit: 200, offset: 200, account_id: 'acct-1' },
+    });
+  });
+
   it('calls cash balance endpoints', async () => {
     vi.spyOn(api, 'get').mockResolvedValueOnce({ data: { items: [], total: 0 } } as never);
     vi.spyOn(api, 'post').mockResolvedValueOnce({ data: { public_id: 'c1' } } as never);

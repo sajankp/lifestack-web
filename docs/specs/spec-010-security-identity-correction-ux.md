@@ -48,7 +48,7 @@ correction made in either place is immediately reflected in the other — there 
 duplication, only a change in which surface is the primary entry point.
 
 **Company/constituent identity** (the names _inside_ an ETF, which the user does not directly own)
-has no analog in Holdings — it stays in the Seed Constituents modal and the CSV import preview,
+has no analog in Holdings — it is retained only for viewing historical import previews; new constituent snapshots are managed through MCP, and the browser CSV writer is retired by spec-120.
 which are the only surfaces where those entities exist at all.
 
 ## 3. Scope

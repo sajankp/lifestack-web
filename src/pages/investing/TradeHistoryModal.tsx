@@ -43,6 +43,48 @@ export const TradeHistoryModal: React.FC<TradeHistoryModalProps> = ({
               Trade History — {holding.symbol} ({holding.account_name})
             </DialogTitle>
           </DialogHeader>
+          <dl
+            className="mb-4 grid gap-3 rounded-xl border border-slate-800 bg-slate-900/50 p-3 text-sm text-slate-200 sm:grid-cols-3"
+            aria-label="Holding evidence"
+          >
+            <div>
+              <dt className="text-xs text-slate-400">Average cost</dt>
+              <dd>
+                {formatCurrency(
+                  holding.avg_cost,
+                  holding.currency,
+                  currencyDisplayPreference,
+                  displayLocale,
+                  decimalPlaces,
+                )}{' '}
+                per unit
+              </dd>
+            </div>
+            <div>
+              <dt className="text-xs text-slate-400">Valuation source</dt>
+              <dd>
+                {holding.price_as_of
+                  ? `${holding.price_source ?? 'Stored price'} · ${formatDate(holding.price_as_of)}`
+                  : holding.price_as_of === null
+                    ? 'No stored price · valued at cost'
+                    : 'Price provenance unavailable'}
+              </dd>
+            </div>
+            <div>
+              <dt className="text-xs text-slate-400">Compliance</dt>
+              <dd>
+                {holding.halal_verdict
+                  ? holding.halal_verdict.replaceAll('_', ' ')
+                  : 'Not assessed'}
+              </dd>
+            </div>
+            {holding.theme_tags.length > 0 && (
+              <div className="sm:col-span-3">
+                <dt className="text-xs text-slate-400">Holding themes</dt>
+                <dd>{holding.theme_tags.join(', ')}</dd>
+              </div>
+            )}
+          </dl>
           <div className="max-h-[60vh] overflow-y-auto overflow-x-auto rounded-xl border border-slate-700/50">
             <table data-testid="investing-trade-history-table" className="w-full text-sm">
               <thead className="border-b border-slate-700/50 bg-slate-800/40">

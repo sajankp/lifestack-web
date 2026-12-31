@@ -109,6 +109,18 @@ export const investingService = {
     return PaginatedHoldingsSchema.parse(response.data);
   },
 
+  getAllHoldings: async (): Promise<z.infer<typeof HoldingSchema>[]> => {
+    const pageSize = 200;
+    const firstPage = await investingService.getHoldings(pageSize, 0);
+    const items = [...firstPage.items];
+    for (let offset = firstPage.items.length; offset < firstPage.total; offset += pageSize) {
+      const page = await investingService.getHoldings(pageSize, offset);
+      items.push(...page.items);
+      if (page.items.length === 0) break;
+    }
+    return items;
+  },
+
   updateHolding: async (publicId: string, data: HoldingUpdate): Promise<Holding> => {
     const response = await api.patch(`/investing/holdings/${publicId}`, data);
     return HoldingSchema.parse(response.data);
@@ -343,12 +355,36 @@ export const investingService = {
   getOrders: async (
     limit: number = 50,
     offset: number = 0,
-    filters?: { symbol?: string; order_type?: OrderType; search?: string },
+    filters?: {
+      symbol?: string;
+      order_type?: OrderType;
+      search?: string;
+      account_id?: string;
+      sort_by?: 'occurred_at' | 'symbol';
+      sort_dir?: 'asc' | 'desc';
+    },
   ): Promise<z.infer<typeof PaginatedOrdersSchema>> => {
     const response = await api.get('/investing/orders', {
       params: { limit, offset, ...filters },
     });
     return PaginatedOrdersSchema.parse(response.data);
+  },
+
+  getAllOrders: async (filters?: {
+    symbol?: string;
+    order_type?: OrderType;
+    search?: string;
+    account_id?: string;
+  }): Promise<z.infer<typeof PaginatedOrdersSchema>> => {
+    const pageSize = 200;
+    const firstPage = await investingService.getOrders(pageSize, 0, filters);
+    const items = [...firstPage.items];
+    for (let offset = firstPage.items.length; offset < firstPage.total; offset += pageSize) {
+      const page = await investingService.getOrders(pageSize, offset, filters);
+      items.push(...page.items);
+      if (page.items.length === 0) break;
+    }
+    return { ...firstPage, items };
   },
 
   getOrder: async (publicId: string): Promise<InvestingOrder> => {

@@ -256,6 +256,41 @@ describe('SpendingPage', () => {
     });
   });
 
+  it('loads budget card spending for the selected calendar month across year boundaries', async () => {
+    const requestedRanges: Array<[string | null, string | null]> = [];
+    server.use(
+      http.get('*/v1/spending/transactions/summary', ({ request }) => {
+        const params = new URL(request.url).searchParams;
+        requestedRanges.push([params.get('from_date'), params.get('to_date')]);
+        return HttpResponse.json({
+          income_total: '0',
+          expense_total: '0',
+          net_total: '0',
+          category_totals: [
+            { category_id: CATEGORY.public_id, category_name: 'Food', total: '262.80' },
+          ],
+        });
+      }),
+    );
+
+    renderWithQuery(<SpendingPage />, '/spending');
+    fireEvent.click(screen.getByTestId('spending-tab-budgets'));
+    await screen.findByTestId('spending-budgets-month');
+    fireEvent.click(screen.getByTestId('spending-budgets-month'));
+    const januaryOption = screen
+      .getAllByRole('option')
+      .find((option) => option.textContent?.trim() === 'January 2027');
+    expect(januaryOption).toBeDefined();
+    fireEvent.click(januaryOption!);
+
+    await waitFor(() => {
+      expect(requestedRanges).toContainEqual([
+        '2027-01-01T00:00:00.000Z',
+        '2027-01-31T23:59:59.999Z',
+      ]);
+    });
+  });
+
   it('shows the overall limit and uncovered spend on the Money Budget tab', async () => {
     server.use(
       http.get('*/v1/spending/budgets/month-status', () =>
@@ -436,6 +471,14 @@ describe('SpendingPage', () => {
     await waitFor(() => {
       expect(screen.queryByText('Manage Categories')).not.toBeInTheDocument();
     });
+  });
+
+  it('keeps the selected-month budget summary in one place on Money Budget', async () => {
+    renderWithQuery(<SpendingPage />, '/money/budget');
+    await screen.findByTestId('spending-budgets-month');
+
+    expect(screen.queryByText(/Month Spent/)).not.toBeInTheDocument();
+    expect(screen.getByTestId('budget-month-status')).toBeInTheDocument();
   });
 
   it('allows selecting multi-month budget performance range on budgets tab', async () => {

@@ -284,17 +284,12 @@ export const SpendingPage: React.FC = () => {
     }));
   }, [budgetsDuration, budgetPerformanceQuery.data]);
 
-  const currentMonthValue = useMemo(() => getCurrentMonthValue(), []);
-  const currentMonthRange = useMemo(
-    () => monthValueToDateRange(currentMonthValue),
-    [currentMonthValue],
-  );
   const summaryQuery = useQuery({
-    queryKey: queryKeys.spending.summary(currentMonthRange.fromDate, currentMonthRange.toDate),
+    queryKey: queryKeys.spending.summary(budgetsRange.fromDate, budgetsRange.toDate),
     queryFn: () =>
       spendingService.getTransactionSummary({
-        fromDate: currentMonthRange.fromDate,
-        toDate: currentMonthRange.toDate,
+        fromDate: budgetsRange.fromDate,
+        toDate: budgetsRange.toDate,
       }),
   });
 
@@ -704,72 +699,75 @@ export const SpendingPage: React.FC = () => {
 
       {inMoneyArea && <MoneyNavTabs />}
 
-      {/* Summary KPI Cards */}
-      <div className="mb-8 grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4">
-        <div className="relative col-span-2 overflow-hidden rounded-2xl sm:col-span-1 border border-slate-800 bg-slate-900/60 p-4 sm:p-5 backdrop-blur-xl transition-all duration-300 hover:border-slate-700">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold uppercase tracking-wider text-slate-400">
-              Month Spent ({currentMonthValue})
-            </span>
-            <div className="rounded-xl bg-red-500/10 p-2 text-red-400">
-              <ArrowDownCircle className="h-4 w-4" />
+      {/* Summary KPI Cards are retained only on the legacy Spending command center. */}
+      {!inMoneyArea && (
+        <div className="mb-8 grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4">
+          <div className="relative col-span-2 overflow-hidden rounded-2xl sm:col-span-1 border border-slate-800 bg-slate-900/60 p-4 sm:p-5 backdrop-blur-xl transition-all duration-300 hover:border-slate-700">
+            <div className="flex items-center justify-between">
+              <span className="text-xs font-semibold uppercase tracking-wider text-slate-400">
+                Month Spent ({budgetsMonth})
+              </span>
+              <div className="rounded-xl bg-red-500/10 p-2 text-red-400">
+                <ArrowDownCircle className="h-4 w-4" />
+              </div>
             </div>
-          </div>
-          <div className="mt-3 text-2xl font-bold tracking-tight text-white">
-            {formatCurrency(
-              monthSpent,
-              displayCurrency,
-              currencyDisplayPreference,
-              displayLocale,
-              decimalPlaces,
-            )}
-          </div>
-          <div className="mt-1 flex items-center gap-1.5 text-xs text-slate-400">
-            <span>
-              Income:{' '}
+            <div className="mt-3 text-2xl font-bold tracking-tight text-white">
               {formatCurrency(
-                monthIncome,
+                monthSpent,
                 displayCurrency,
                 currencyDisplayPreference,
                 displayLocale,
                 decimalPlaces,
               )}
-            </span>
-          </div>
-        </div>
-
-        <div className="relative overflow-hidden rounded-2xl border border-slate-800 bg-slate-900/60 p-4 sm:p-5 backdrop-blur-xl transition-all duration-300 hover:border-slate-700">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold uppercase tracking-wider text-slate-400">
-              Active Recurring Rules
-            </span>
-            <div className="rounded-xl bg-cyan-500/10 p-2 text-cyan-400">
-              <Clock3 className="h-4 w-4" />
+            </div>
+            <div className="mt-1 flex items-center gap-1.5 text-xs text-slate-400">
+              <span>
+                Income:{' '}
+                {formatCurrency(
+                  monthIncome,
+                  displayCurrency,
+                  currencyDisplayPreference,
+                  displayLocale,
+                  decimalPlaces,
+                )}
+              </span>
             </div>
           </div>
-          <div className="mt-3 text-2xl font-bold tracking-tight text-white">
-            {activeRecurringCount} <span className="text-sm font-normal text-slate-400">rules</span>
-          </div>
-          <p className="mt-1 text-xs text-slate-400">
-            {recurringItems.length} total registered rules
-          </p>
-        </div>
 
-        <div className="relative overflow-hidden rounded-2xl border border-slate-800 bg-slate-900/60 p-4 sm:p-5 backdrop-blur-xl transition-all duration-300 hover:border-slate-700">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold uppercase tracking-wider text-slate-400">
-              Active Budgets
-            </span>
-            <div className="rounded-xl bg-emerald-500/10 p-2 text-emerald-400">
-              <Target className="h-4 w-4" />
+          <div className="relative overflow-hidden rounded-2xl border border-slate-800 bg-slate-900/60 p-4 sm:p-5 backdrop-blur-xl transition-all duration-300 hover:border-slate-700">
+            <div className="flex items-center justify-between">
+              <span className="text-xs font-semibold uppercase tracking-wider text-slate-400">
+                Active Recurring Rules
+              </span>
+              <div className="rounded-xl bg-cyan-500/10 p-2 text-cyan-400">
+                <Clock3 className="h-4 w-4" />
+              </div>
             </div>
+            <div className="mt-3 text-2xl font-bold tracking-tight text-white">
+              {activeRecurringCount}{' '}
+              <span className="text-sm font-normal text-slate-400">rules</span>
+            </div>
+            <p className="mt-1 text-xs text-slate-400">
+              {recurringItems.length} total registered rules
+            </p>
           </div>
-          <div className="mt-3 text-2xl font-bold tracking-tight text-white">
-            {budgets.length} <span className="text-sm font-normal text-slate-400">targets</span>
+
+          <div className="relative overflow-hidden rounded-2xl border border-slate-800 bg-slate-900/60 p-4 sm:p-5 backdrop-blur-xl transition-all duration-300 hover:border-slate-700">
+            <div className="flex items-center justify-between">
+              <span className="text-xs font-semibold uppercase tracking-wider text-slate-400">
+                Active Budgets
+              </span>
+              <div className="rounded-xl bg-emerald-500/10 p-2 text-emerald-400">
+                <Target className="h-4 w-4" />
+              </div>
+            </div>
+            <div className="mt-3 text-2xl font-bold tracking-tight text-white">
+              {budgets.length} <span className="text-sm font-normal text-slate-400">targets</span>
+            </div>
+            <p className="mt-1 text-xs text-slate-400">{categories.length} categories available</p>
           </div>
-          <p className="mt-1 text-xs text-slate-400">{categories.length} categories available</p>
         </div>
-      </div>
+      )}
 
       {!inMoneyArea && (
         <div className="relative mb-6 sticky top-0 z-20 bg-slate-950/95 backdrop-blur">

@@ -17,12 +17,14 @@ export const HoldingSchema = z.object({
   avg_cost: z.union([z.number(), z.string()]).default(0),
   currency: z.string().default(''),
   source_type: z.string().optional(),
+  price_as_of: z.string().nullish(),
+  price_source: z.string().nullish(),
   current_price: z.union([z.number(), z.string()]).optional(),
   current_value: z.union([z.number(), z.string()]).optional(),
   book_value: z.union([z.number(), z.string()]).optional(),
   gain_loss: z.union([z.number(), z.string()]).optional(),
   gain_loss_pct: z.union([z.number(), z.string()]).optional(),
-  halal_verdict: z.string().optional(),
+  halal_verdict: z.string().nullable().optional(),
   theme_tags: z.array(z.string()).default([]),
   created_at: z.string().default(''),
   updated_at: z.string().default(''),
@@ -302,12 +304,16 @@ export type ExposureCompanyRow = z.infer<typeof ExposureCompanyRowSchema>;
 
 export const ExposureAnalyticsSchema = z.object({
   as_of_date: z.string().default(''),
+  oldest_price_as_of: z.string().nullish(),
   analysis_status: z.enum(['complete', 'partial', 'unavailable']).default('complete'),
   valuation_basis: z.string().default('market_value'),
   currency: z.string().nullable().default(null),
   fx_as_of: z.string().nullable().default(null),
   fx_rates_used: z.record(z.string(), z.union([z.number(), z.string()])).default({}),
   snapshot_coverage: z.string().default('0'),
+  valuation_status: z.enum(['empty', 'complete', 'partial', 'unavailable']).default('empty'),
+  eligible_holding_count: z.number().default(0),
+  valued_holding_count: z.number().default(0),
   staleness_days: z.number().nullable().default(null),
   warnings: z.array(z.string()).default([]),
   display_threshold_pct: z.string().default('0'),
@@ -755,8 +761,8 @@ export const PortfolioReportSchema = z.object({
   // Backend: tax_buckets: dict[str, Any] (string-to-any mapping)
   tax_buckets: z.record(z.string(), z.unknown()).default({}),
   created_at: z.string(), // ISO datetime
-  scalars_json: z.record(z.string(), z.string()).nullish().default(null),
-  foundation_json: z.record(z.string(), z.string()).nullish().default(null),
+  scalars_json: z.record(z.string(), z.unknown()).nullish().default(null),
+  foundation_json: z.record(z.string(), z.unknown()).nullish().default(null),
   actions_md: z.string().nullish().default(null),
 });
 export type PortfolioReport = z.infer<typeof PortfolioReportSchema>;

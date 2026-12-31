@@ -538,14 +538,21 @@ export const MoneyFlowPage: React.FC = () => {
 
       <MoneyNavTabs />
 
-      <StatusBanner
-        status={netWorthRes.data?.valuation_status ?? ''}
-        reportingCurrency={reportingCurrency}
-        excludedCurrencies={netWorthRes.data?.excluded_currencies ?? []}
-      />
+      <div data-testid="money-activity-status" className={!isAccountsView ? 'hidden sm:block' : ''}>
+        <StatusBanner
+          status={netWorthRes.data?.valuation_status ?? ''}
+          reportingCurrency={reportingCurrency}
+          excludedCurrencies={netWorthRes.data?.excluded_currencies ?? []}
+        />
+      </div>
 
-      {/* Top 3 High-Level Metric Cards */}
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+      {/* Account totals remain available on Activity, but do not push the first transaction below the fold on phones. */}
+      <div
+        data-testid="money-activity-metrics"
+        className={`grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 ${
+          !isAccountsView ? 'hidden sm:grid' : ''
+        }`}
+      >
         {isMetricsLoading ? (
           <>
             <SkeletonCard className="h-24" />

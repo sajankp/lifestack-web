@@ -86,8 +86,8 @@ export const HoldingsTab: React.FC<HoldingsTabProps> = ({
   const [tradeHistoryHolding, setTradeHistoryHolding] = useState<Holding | null>(null);
 
   const holdingsRes = useQuery({
-    queryKey: queryKeys.investing.holdings(),
-    queryFn: () => investingService.getHoldings(200, 0),
+    queryKey: queryKeys.investing.allHoldings(),
+    queryFn: () => investingService.getAllHoldings(),
   });
   const summary = useQuery({
     queryKey: queryKeys.investing.summary(),
@@ -205,7 +205,7 @@ export const HoldingsTab: React.FC<HoldingsTabProps> = ({
     },
   );
 
-  const holdings = useMemo(() => holdingsRes.data?.items ?? [], [holdingsRes.data]);
+  const holdings = useMemo(() => holdingsRes.data ?? [], [holdingsRes.data]);
   const instrumentBySymbol = useMemo(
     () => new Map(instruments.map((i) => [i.symbol, i])),
     [instruments],
@@ -447,7 +447,16 @@ export const HoldingsTab: React.FC<HoldingsTabProps> = ({
 
           <HoldingsMobileList
             isLoading={holdingsRes.isLoading}
+            isError={holdingsRes.isError}
+            onRetry={() => void holdingsRes.refetch()}
             sortedCount={sortedHoldings.length}
+            isFiltered={Boolean(
+              holdingsAccountFilter ||
+                holdingsCurrencyFilter ||
+                holdingsTypeFilter ||
+                holdingsSearch.trim() ||
+                holdings.length > 0,
+            )}
             pagedHoldings={pagedHoldings}
             holdingsSortCol={holdingsSortCol}
             holdingsSortDir={holdingsSortDir}
@@ -466,7 +475,16 @@ export const HoldingsTab: React.FC<HoldingsTabProps> = ({
 
           <HoldingsDesktopTable
             isLoading={holdingsRes.isLoading}
+            isError={holdingsRes.isError}
+            onRetry={() => void holdingsRes.refetch()}
             sortedCount={sortedHoldings.length}
+            isFiltered={Boolean(
+              holdingsAccountFilter ||
+                holdingsCurrencyFilter ||
+                holdingsTypeFilter ||
+                holdingsSearch.trim() ||
+                holdings.length > 0,
+            )}
             pagedHoldings={pagedHoldings}
             safeHoldingsOffset={safeHoldingsOffset}
             onPageChange={setHoldingsOffset}

@@ -1,12 +1,10 @@
 import React, { useMemo, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { useActiveWorkspace } from '../../hooks/useActiveWorkspace';
 import { queryKeys } from '../../lib/queryKeys';
 import { financeService } from '../../services/finance';
 import { DropdownSelect } from '../DropdownSelect';
 import { Button } from '../ui/button';
 import { Label } from '../ui/label';
-import { ToggleSwitch } from '../ui/toggle-switch';
 
 const currencyDisplayPreferenceOptions = [
   { value: 'symbol', label: 'Symbol first ($1,250.00)' },
@@ -33,9 +31,6 @@ const decimalPlacesOptions = [
 
 export const CurrencySettingsTab: React.FC = () => {
   const queryClient = useQueryClient();
-  const { activeWorkspace: currentWorkspace } = useActiveWorkspace(true);
-  const activeWorkspaceId = currentWorkspace?.public_id;
-
   const [reportingCurrency, setReportingCurrency] = useState('');
   const [defaultSpendingAccountId, setDefaultSpendingAccountId] = useState('');
   const [lookthroughMinWeightPct, setLookthroughMinWeightPct] = useState('0.5');
@@ -48,28 +43,6 @@ export const CurrencySettingsTab: React.FC = () => {
   const [userDisplayPreferenceOverride, setUserDisplayPreferenceOverride] = useState('');
   const [userLocaleOverride, setUserLocaleOverride] = useState('');
   const [userDecimalPlacesOverride, setUserDecimalPlacesOverride] = useState('');
-  const [showLauncher, setShowLauncher] = useState(true);
-
-  const handleToggleLauncher = (checked: boolean) => {
-    setShowLauncher(checked);
-    if (activeWorkspaceId) {
-      window.localStorage.setItem(
-        `lifestack:show-capture-launcher:${activeWorkspaceId}`,
-        String(checked),
-      );
-      window.dispatchEvent(new Event('lifestack:show-capture-launcher-change'));
-    }
-  };
-
-  React.useEffect(() => {
-    if (activeWorkspaceId) {
-      setShowLauncher(
-        window.localStorage.getItem(`lifestack:show-capture-launcher:${activeWorkspaceId}`) !==
-          'false',
-      );
-    }
-  }, [activeWorkspaceId]);
-
   const { data: currencies = [] } = useQuery({
     queryKey: queryKeys.finance.currencies('master-config'),
     queryFn: () => financeService.getCurrencies(),
@@ -289,24 +262,6 @@ export const CurrencySettingsTab: React.FC = () => {
       </section>
 
       <section
-        data-testid="master-capture-settings"
-        className="rounded-2xl border border-slate-700/50 bg-slate-900/50 p-6"
-      >
-        <h2 className="text-lg font-semibold text-white">Capture Launcher</h2>
-        <p className="mt-1 text-sm text-slate-400">
-          Control the visibility of the floating quick-capture launcher.
-        </p>
-        <div className="mt-4 max-w-sm">
-          <ToggleSwitch
-            testId="settings-capture-launcher-toggle"
-            checked={showLauncher}
-            onChange={handleToggleLauncher}
-            label="Show floating capture launcher"
-          />
-        </div>
-      </section>
-
-      <section
         data-testid="master-user-overrides"
         className="rounded-2xl border border-slate-700/50 bg-slate-900/50 p-6"
       >
@@ -366,8 +321,8 @@ export const CurrencySettingsTab: React.FC = () => {
         {userSettings ? (
           <p className="mt-3 text-xs text-slate-500">
             Effective now: {userSettings.effective_reporting_currency_code ?? 'Unconfigured'} /{' '}
-            {userSettings.effective_currency_display_preference} / {userSettings.effective_locale}{' '}
-            / {userSettings.effective_decimal_places} decimals
+            {userSettings.effective_currency_display_preference} / {userSettings.effective_locale} /{' '}
+            {userSettings.effective_decimal_places} decimals
           </p>
         ) : null}
       </section>

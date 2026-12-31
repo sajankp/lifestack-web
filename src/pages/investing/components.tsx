@@ -9,6 +9,7 @@ export const SortableHeader = ({
   dir,
   onSort,
   className,
+  supportedCols,
 }: {
   children: React.ReactNode;
   col: string;
@@ -16,28 +17,35 @@ export const SortableHeader = ({
   dir: SortDir;
   onSort: (col: string, dir: SortDir) => void;
   className?: string;
+  supportedCols?: string[];
 }) => {
+  const isSupported = supportedCols == null || supportedCols.includes(col);
   const isActive = activeCol === col;
   const nextDir: SortDir = isActive && dir === 'asc' ? 'desc' : 'asc';
   return (
     <th
       data-testid={`sort-header-${col}`}
-      className={`px-4 py-3 cursor-pointer select-none hover:text-slate-200 transition-colors ${
-        className ?? ''
-      }`}
-      onClick={() => onSort(col, nextDir)}
+      className={`px-4 py-3 ${
+        isSupported ? 'cursor-pointer hover:text-slate-200' : 'text-slate-400'
+      } select-none transition-colors ${className ?? ''}`}
+      aria-sort={isSupported && isActive ? (dir === 'asc' ? 'ascending' : 'descending') : undefined}
+      onClick={() => {
+        if (isSupported) onSort(col, nextDir);
+      }}
     >
       <span className="inline-flex items-center gap-1">
         {children}
-        {isActive ? (
-          dir === 'asc' ? (
-            <ChevronUp className="h-3 w-3" />
+        {isSupported ? (
+          isActive ? (
+            dir === 'asc' ? (
+              <ChevronUp className="h-3 w-3" />
+            ) : (
+              <ChevronDown className="h-3 w-3" />
+            )
           ) : (
-            <ChevronDown className="h-3 w-3" />
+            <ChevronsUpDown className="h-3 w-3 opacity-30" />
           )
-        ) : (
-          <ChevronsUpDown className="h-3 w-3 opacity-30" />
-        )}
+        ) : null}
       </span>
     </th>
   );

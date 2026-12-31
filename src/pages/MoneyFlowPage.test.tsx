@@ -1126,6 +1126,9 @@ describe('MoneyFlowPage plain wording and a single Transfer button (spec-113 §2
     expect(screen.getByText('Your accounts, balances and activity.')).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'Activity' })).toBeInTheDocument();
     expect(screen.getByTestId('money-tab-accounts')).toHaveTextContent('Accounts');
+    expect(screen.getByTestId('money-activity-status')).toHaveClass('hidden', 'sm:block');
+    expect(screen.getByTestId('money-activity-metrics')).toHaveClass('hidden', 'sm:grid');
+    expect(await screen.findByTestId('activity-row-feed-tf-1')).toBeInTheDocument();
 
     expect(screen.queryByText(/Money Flow & Architecture/)).not.toBeInTheDocument();
     expect(screen.queryByText(/Unified financial ecosystem/)).not.toBeInTheDocument();

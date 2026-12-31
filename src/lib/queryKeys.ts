@@ -137,6 +137,7 @@ export const queryKeys = {
       returns: () => ['investing', 'performance', 'returns'] as const,
     },
     holdings: () => ['investing', 'holdings'] as const,
+    allHoldings: () => ['investing', 'holdings', 'all-pages'] as const,
     instruments: () => ['investing', 'instruments'] as const,
     orders: <T extends unknown[]>(...params: T) => ['investing', 'orders', ...params] as const,
     ordersByHolding: (symbol?: string, accountId?: string | null) =>

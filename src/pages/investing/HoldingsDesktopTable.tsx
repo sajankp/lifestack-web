@@ -17,7 +17,10 @@ import { HOLDINGS_PAGE_SIZE } from './holdingsUtils';
 
 interface HoldingsDesktopTableProps {
   isLoading: boolean;
+  isError: boolean;
+  onRetry: () => void;
   sortedCount: number;
+  isFiltered: boolean;
   pagedHoldings: Holding[];
   safeHoldingsOffset: number;
   onPageChange: (offset: number) => void;
@@ -52,7 +55,10 @@ const SORT_COLUMNS: Array<{ col: string; label: string }> = [
 
 export const HoldingsDesktopTable: React.FC<HoldingsDesktopTableProps> = ({
   isLoading,
+  isError,
+  onRetry,
   sortedCount,
+  isFiltered,
   pagedHoldings,
   safeHoldingsOffset,
   onPageChange,
@@ -151,18 +157,33 @@ export const HoldingsDesktopTable: React.FC<HoldingsDesktopTableProps> = ({
               </td>
             </tr>
           ))
+        ) : isError ? (
+          <tr>
+            <td className="px-4 py-6 text-center text-sm text-rose-300" colSpan={13}>
+              <p>Could not load holdings. Your data has not been changed.</p>
+              <button type="button" className="mt-2 underline" onClick={onRetry}>
+                Retry
+              </button>
+            </td>
+          </tr>
         ) : sortedCount === 0 ? (
           <tr>
             <td className="px-4 py-6" colSpan={13}>
               <div className="flex flex-col items-center gap-3 text-center text-sm text-slate-400">
-                <span>No holdings yet.</span>
-                <Link
-                  to="/portfolio/orders?order=1"
-                  className="inline-flex items-center gap-2 rounded-xl bg-cyan-600 px-4 py-2 text-sm font-semibold text-white shadow-md hover:bg-cyan-500 transition-colors"
-                >
-                  <Plus className="h-4 w-4" />
-                  Place your first order
-                </Link>
+                {isFiltered ? (
+                  <span>No holdings match these filters.</span>
+                ) : (
+                  <>
+                    <span>No holdings yet.</span>
+                    <Link
+                      to="/portfolio/orders?order=1"
+                      className="inline-flex items-center gap-2 rounded-xl bg-cyan-600 px-4 py-2 text-sm font-semibold text-white shadow-md hover:bg-cyan-500 transition-colors"
+                    >
+                      <Plus className="h-4 w-4" />
+                      Place your first order
+                    </Link>
+                  </>
+                )}
               </div>
             </td>
           </tr>

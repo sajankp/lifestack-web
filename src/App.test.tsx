@@ -160,31 +160,26 @@ describe('App shell', () => {
     }
   });
 
-  it('redirects every legacy product route to its replacement', async () => {
-    const redirects: Array<[string, string]> = [
-      ['/spending', '/money/budget'],
-      ['/spending?tab=budgets', '/money/budget'],
-      ['/spending?tab=recurring', '/money/budget'],
-      ['/spending/budgets', '/money/budget'],
-      ['/spending/recurring', '/money/budget'],
-      ['/spending/kpis', '/money/budget'],
-      ['/spending/analytics', '/money/spending'],
-      ['/summaries', '/'],
-      ['/imports/finance-account-statement', '/settings/data'],
-      ['/exports', '/settings/data'],
-      ['/net-worth', '/money/accounts'],
-    ];
+  it.each([
+    ['/spending', '/money/budget'],
+    ['/spending?tab=budgets', '/money/budget'],
+    ['/spending?tab=recurring', '/money/budget'],
+    ['/spending/budgets', '/money/budget'],
+    ['/spending/recurring', '/money/budget'],
+    ['/spending/kpis', '/money/budget'],
+    ['/spending/analytics', '/money/spending'],
+    ['/summaries', '/'],
+    ['/imports/finance-account-statement', '/settings/data'],
+    ['/exports', '/settings/data'],
+    ['/net-worth', '/money/accounts'],
+  ])('redirects legacy route %s to %s', async (legacy, target) => {
     server.use(
       ...defaultHandlers,
       http.get('*/v1/platform/workspaces/', () => HttpResponse.json({ items: [workspaceA] })),
     );
-
-    for (const [legacy, target] of redirects) {
-      window.history.pushState({}, '', legacy);
-      const app = renderApp();
-      await waitFor(() => expect(window.location.pathname).toBe(target));
-      app.unmount();
-    }
+    window.history.pushState({}, '', legacy);
+    renderApp();
+    await waitFor(() => expect(window.location.pathname).toBe(target));
   });
 
   it('opens More from the bottom bar without losing the active route', async () => {

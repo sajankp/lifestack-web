@@ -44,6 +44,8 @@ describe('ExportsPage', () => {
 
     expect(await screen.findByRole('heading', { name: 'Export' })).toBeInTheDocument();
     expect(screen.queryByText('Data Exports')).not.toBeInTheDocument();
+    expect(screen.getByText(/not a database backup/i)).toBeInTheDocument();
+    expect(screen.getByText(/price and FX history/i)).toBeInTheDocument();
   });
 
   it('creates an export and shows lifecycle controls', async () => {
@@ -65,7 +67,7 @@ describe('ExportsPage', () => {
     await waitFor(() =>
       expect(createdPayload).toEqual({
         format: 'json',
-        modules: ['todo', 'spending', 'investing'],
+        modules: ['spending', 'investing', 'finance'],
       }),
     );
     expect(await screen.findByTestId('exports-status')).toHaveTextContent('ready');
@@ -73,7 +75,7 @@ describe('ExportsPage', () => {
     expect(screen.getByTestId('exports-delete')).not.toBeDisabled();
   });
 
-  it('offers the finance and health modules and includes a toggled one in the payload', async () => {
+  it('offers finance by default and keeps health opt-in', async () => {
     let createdPayload: unknown = null;
 
     server.use(
@@ -88,16 +90,15 @@ describe('ExportsPage', () => {
 
     fireEvent.click(screen.getByText('Create Export'));
     // finance + health are surfaced (spec-070), aligned with the backend manifest.
-    expect(screen.getByTestId('exports-module-finance')).toBeInTheDocument();
-    expect(screen.getByTestId('exports-module-health')).toBeInTheDocument();
-
-    fireEvent.click(screen.getByTestId('exports-module-finance'));
+    expect(screen.getByTestId('exports-module-finance')).toBeChecked();
+    expect(screen.getByTestId('exports-module-health')).not.toBeChecked();
+    fireEvent.click(screen.getByTestId('exports-module-health'));
     fireEvent.click(screen.getByTestId('exports-create'));
 
     await waitFor(() =>
       expect(createdPayload).toEqual({
         format: 'json',
-        modules: ['todo', 'spending', 'investing', 'finance'],
+        modules: ['spending', 'investing', 'finance', 'health'],
       }),
     );
   });
