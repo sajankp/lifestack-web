@@ -29,12 +29,14 @@ export const AccountsSettingsTab: React.FC = () => {
     'bank' | 'brokerage' | 'wallet' | 'card' | 'gift_card'
   >('wallet');
   const [newAccountCurrency, setNewAccountCurrency] = useState('');
+  const [newAccountOpeningBalance, setNewAccountOpeningBalance] = useState('0');
   const [editingAccountId, setEditingAccountId] = useState<string | null>(null);
   const [editingAccountName, setEditingAccountName] = useState('');
   const [editingAccountType, setEditingAccountType] = useState<
     'bank' | 'brokerage' | 'wallet' | 'card' | 'gift_card'
   >('wallet');
   const [editingAccountCurrency, setEditingAccountCurrency] = useState('');
+  const [editingAccountOpeningBalance, setEditingAccountOpeningBalance] = useState('0');
   const [editingAccountIsActive, setEditingAccountIsActive] = useState(true);
   const [accountPendingDelete, setAccountPendingDelete] = useState<{
     publicId: string;
@@ -53,9 +55,11 @@ export const AccountsSettingsTab: React.FC = () => {
     setEditingAccountName('');
     setEditingAccountType('wallet');
     setEditingAccountCurrency('');
+    setEditingAccountOpeningBalance('0');
     setEditingAccountIsActive(true);
     setAccountPendingDelete(null);
     setNewAccountName('');
+    setNewAccountOpeningBalance('0');
   }, [activeWorkspaceId]);
 
   const { data: currencies = [] } = useQuery({
@@ -78,17 +82,27 @@ export const AccountsSettingsTab: React.FC = () => {
     [currencies],
   );
 
+  const invalidateBalanceQueries = () => {
+    queryClient.invalidateQueries({ queryKey: queryKeys.finance.accounts() });
+    queryClient.invalidateQueries({ queryKey: queryKeys.finance.accounts('master-config') });
+    queryClient.invalidateQueries({ queryKey: queryKeys.netWorth.all });
+    queryClient.invalidateQueries({ queryKey: queryKeys.investing.summary() });
+    queryClient.invalidateQueries({ queryKey: queryKeys.investing.performance.summary() });
+    queryClient.invalidateQueries({ queryKey: queryKeys.dashboard.all });
+  };
+
   const createAccountMutation = useMutation({
     mutationFn: () =>
       financeService.createAccount({
         name: newAccountName.trim(),
         account_type: newAccountType,
         default_currency_code: newAccountCurrency,
+        opening_balance: newAccountOpeningBalance.trim() || '0',
       }),
     onSuccess: () => {
       setNewAccountName('');
-      queryClient.invalidateQueries({ queryKey: queryKeys.finance.accounts() });
-      queryClient.invalidateQueries({ queryKey: queryKeys.finance.accounts('master-config') });
+      setNewAccountOpeningBalance('0');
+      invalidateBalanceQueries();
     },
   });
 
@@ -107,12 +121,12 @@ export const AccountsSettingsTab: React.FC = () => {
         name: editingAccountName.trim(),
         account_type: editingAccountType,
         default_currency_code: editingAccountCurrency,
+        opening_balance: editingAccountOpeningBalance.trim() || '0',
         is_active: editingAccountIsActive,
       }),
     onSuccess: () => {
       setEditingAccountId(null);
-      queryClient.invalidateQueries({ queryKey: queryKeys.finance.accounts() });
-      queryClient.invalidateQueries({ queryKey: queryKeys.finance.accounts('master-config') });
+      invalidateBalanceQueries();
       queryClient.invalidateQueries({ queryKey: queryKeys.finance.settings() });
     },
   });
@@ -134,6 +148,7 @@ export const AccountsSettingsTab: React.FC = () => {
     setEditingAccountName(account.name);
     setEditingAccountType(account.account_type);
     setEditingAccountCurrency(account.default_currency_code);
+    setEditingAccountOpeningBalance(String(account.opening_balance ?? '0'));
     setEditingAccountIsActive(account.is_active);
     scrollEditorIntoView('master-account-editor');
   };
@@ -156,7 +171,7 @@ export const AccountsSettingsTab: React.FC = () => {
           Use these for spending source selection, transfer flows, and investing account linkage.
         </p>
 
-        <div className="mt-4 grid grid-cols-1 gap-3 lg:grid-cols-4">
+        <div className="mt-4 grid grid-cols-1 gap-3 lg:grid-cols-5">
           <Input
             data-testid="master-account-name"
             value={newAccountName}
@@ -179,6 +194,15 @@ export const AccountsSettingsTab: React.FC = () => {
             options={currencyOptions}
             placeholder="Default currency"
           />
+          <Input
+            data-testid="master-account-opening-balance"
+            type="number"
+            step="0.01"
+            value={newAccountOpeningBalance}
+            onChange={(e) => setNewAccountOpeningBalance(e.target.value)}
+            placeholder="Initial balance"
+            aria-label="Initial balance"
+          />
           <Button
             data-testid="master-account-create"
             type="button"
@@ -190,6 +214,10 @@ export const AccountsSettingsTab: React.FC = () => {
             {createAccountMutation.isPending ? 'Creating...' : 'Create Account'}
           </Button>
         </div>
+        <p className="mt-2 text-xs text-slate-400">
+          Initial balance is the balance before your first recorded entry in this account (negative
+          allowed for cards). Changing it updates the live balance immediately.
+        </p>
 
         {editingAccountId ? (
           <div
@@ -206,7 +234,7 @@ export const AccountsSettingsTab: React.FC = () => {
                 Cancel
               </button>
             </div>
-            <div className="grid grid-cols-1 gap-3 lg:grid-cols-5">
+            <div className="grid grid-cols-1 gap-3 lg:grid-cols-6">
               <Input
                 data-testid="master-account-edit-name"
                 value={editingAccountName}
@@ -230,6 +258,15 @@ export const AccountsSettingsTab: React.FC = () => {
                 onChange={setEditingAccountCurrency}
                 options={currencyOptions}
                 placeholder="Default currency"
+              />
+              <Input
+                data-testid="master-account-edit-opening-balance"
+                type="number"
+                step="0.01"
+                value={editingAccountOpeningBalance}
+                onChange={(e) => setEditingAccountOpeningBalance(e.target.value)}
+                placeholder="Initial balance"
+                aria-label="Edit initial balance"
               />
               <DropdownSelect
                 testId="master-account-edit-status"
@@ -267,6 +304,7 @@ export const AccountsSettingsTab: React.FC = () => {
                 <th className="px-4 py-3 text-left font-medium">Name</th>
                 <th className="px-4 py-3 text-left font-medium">Type</th>
                 <th className="px-4 py-3 text-left font-medium">Currency</th>
+                <th className="px-4 py-3 text-right font-medium">Initial balance</th>
                 <th className="px-4 py-3 text-right font-medium">Edit</th>
                 <th className="px-4 py-3 text-right font-medium">Delete</th>
                 <th className="px-4 py-3 text-right font-medium">Status</th>
@@ -274,16 +312,16 @@ export const AccountsSettingsTab: React.FC = () => {
             </thead>
             <tbody className="divide-y divide-slate-800">
               {accounts.map((account) => (
-                <tr
-                  key={account.public_id}
-                  data-testid={`master-account-row-${account.public_id}`}
-                >
+                <tr key={account.public_id} data-testid={`master-account-row-${account.public_id}`}>
                   <td className="px-4 py-3">{account.name}</td>
                   <td className="px-4 py-3">
                     <AccountTypeBadge type={account.account_type} />
                   </td>
                   <td className="px-4 py-3">
                     <CurrencyBadge code={account.default_currency_code} />
+                  </td>
+                  <td className="px-4 py-3 text-right font-mono text-slate-200">
+                    {account.opening_balance ?? '0'}
                   </td>
                   <td className="px-4 py-3 text-right">
                     <button
@@ -337,7 +375,7 @@ export const AccountsSettingsTab: React.FC = () => {
               ))}
               {accounts.length === 0 ? (
                 <tr>
-                  <td className="px-4 py-5 text-slate-400" colSpan={6}>
+                  <td className="px-4 py-5 text-slate-400" colSpan={7}>
                     No accounts configured yet.
                   </td>
                 </tr>
