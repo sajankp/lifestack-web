@@ -21,6 +21,10 @@ export const AccountSchema = z.object({
   name: z.string().default(''),
   account_type: AccountTypeSchema.default('bank'),
   default_currency_code: z.string().default(''),
+  opening_balance: z
+    .union([z.string(), z.number()])
+    .transform((value) => String(value))
+    .default('0'),
   is_active: z.boolean().default(true),
   created_at: z.string().default(''),
   updated_at: z.string().default(''),
@@ -31,12 +35,14 @@ export interface AccountCreate {
   name: string;
   account_type: AccountType;
   default_currency_code: string;
+  opening_balance?: string | number;
 }
 
 export interface AccountUpdate {
   name?: string;
   account_type?: AccountType;
   default_currency_code?: string;
+  opening_balance?: string | number;
   is_active?: boolean;
 }
 

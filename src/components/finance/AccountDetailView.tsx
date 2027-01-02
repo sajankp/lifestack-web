@@ -348,7 +348,7 @@ export const AccountDetailView: React.FC<AccountDetailViewProps> = ({
             <div className="mt-3 space-y-2">
               <p>Projected ledger balance: {formatComparison(comparison.projected_balance)}</p>
               {comparison.snapshot_balance == null ? (
-                <p>No cash snapshot recorded. There is nothing to reconcile against yet.</p>
+                <p>Computed directly from this account's initial balance and recorded activity.</p>
               ) : (
                 <>
                   <p>

@@ -96,7 +96,9 @@ describe('AccountDetailView reconciliation', () => {
     renderView([]);
     expect(load).not.toHaveBeenCalled();
     fireEvent.click(screen.getByText('Why this balance?'));
-    expect(await screen.findByText(/No cash snapshot recorded/i)).toBeInTheDocument();
+    expect(
+      await screen.findByText(/Computed directly from this account's initial balance/i),
+    ).toBeInTheDocument();
     expect(load).toHaveBeenCalledTimes(1);
   });
 });
